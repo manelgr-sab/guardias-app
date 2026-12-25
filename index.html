@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Guardias</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: rgba(30, 41, 59, 0.72);
+      --surface-solid: #162032;
+      --surface-2: #243248;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 12px 12px 84px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Hero Glassmorphism */
+    .hero {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .hero-ring {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .hero-ring svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .hero-info { flex: 1; min-width: 0; }
+    .hero-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .hero-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .range-toggle {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .range-toggle.active {
+      background: #10b981;
+      color: #052e16;
+      border-color: #34d399;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+    }
+
+    /* Cabecera mes */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px 10px;
+    }
+
+    .nav-btn {
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .nav-btn:active { transform: scale(0.92); }
+
+    .mes-titulo {
+      font-size: 17px;
+      font-weight: 800;
+      text-transform: capitalize;
+    }
+
+    .weekdays, .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .weekdays {
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .day {
+      background: rgba(22, 32, 50, 0.85);
+      border: 1px solid rgba(255,255,255,0.045);
+      border-radius: 12px;
+      min-height: 62px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .day:active { transform: scale(0.93); }
+    .day.empty { background: transparent; border: none; pointer-events: none; }
+    .day.today {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), inset 0 0 14px rgba(56, 189, 248, 0.12);
+    }
+
+    .day.in-range-hit {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.22);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+    .day.in-range-skip {
+      opacity: 0.38;
+    }
+    .day.flash {
+      animation: cellFlash 0.55s ease;
+    }
+
+    @keyframes cellFlash {
+      0% { transform: scale(0.92); box-shadow: 0 0 0 rgba(34,197,94,0); }
+      45% { transform: scale(1.06); box-shadow: 0 0 18px rgba(34,197,94,0.65); }
+      100% { transform: scale(1); }
+    }
+
+    .day-num {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .mini-ico {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+
+    .badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 3px;
+      border-radius: 6px;
+      width: 92%;
+      text-align: center;
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+
+    .dot-cambio {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* Animaciones micro-SVG */
+    .pulse-slow { animation: pulseSlow 2.6s ease-in-out infinite; transform-origin: center; }
+    @keyframes pulseSlow {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+
+    /* Barra flotante modo rango */
+    .range-bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 74px;
+      background: #064e3b;
+      border: 1px solid #34d399;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      z-index: 35;
+    }
+    .range-bar.show { display: flex; }
+    .range-bar-txt { font-size: 12px; font-weight: 700; color: #ecfdf5; }
+    .range-actions { display: flex; gap: 6px; }
+    .rb-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #10b981;
+      color: #052e16;
+    }
+    .rb-btn.cancel { background: rgba(255,255,255,0.14); color: #fff; }
+
+    /* Secciones tabs */
+    .tab-view { display: none; }
+    .tab-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .legend-list { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+    .legend-left { display: flex; align-items: center; gap: 8px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    .tl-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(148,163,184,0.1);
+      font-size: 13px;
+    }
+    .tl-item:last-child { border-bottom: none; }
+    .tl-date { font-weight: 700; }
+    .tl-note { font-size: 11px; color: var(--muted); }
+    .tl-shift { font-weight: 800; color: var(--accent); }
+
+    /* Navegación inferior */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-tab.active { color: var(--accent); }
+
+    /* Bottom sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: flex-end;
+      z-index: 45;
+    }
+    .sheet-backdrop.show { display: flex; }
+
+    .sheet {
+      width: 100%;
+      background: #162032;
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 26px;
+      box-shadow: 0 -10px 34px rgba(0,0,0,0.5);
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close-btn {
+      background: var(--surface-2);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .opts {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+
+    .opt-btn {
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 10px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .opt-btn:active { transform: scale(0.96); }
+
+    /* Overlay SVG reactivo */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 60;
+    }
+    .overlay.show { display: flex; }
+    .svg-box { width: 88px; height: 88px; }
+    .ring-bg { fill: none; stroke: rgba(148,163,184,0.22); stroke-width: 6; }
+    .ring-spin {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 140 220;
+      transform-origin: center;
+      animation: spin 0.9s linear infinite;
+    }
+    .ring-ok {
+      fill: none;
+      stroke: var(--ok);
+      stroke-width: 6;
+      stroke-dasharray: 226;
+      stroke-dashoffset: 226;
+      animation: draw 0.4s ease forwards;
+    }
+    .check-path {
+      fill: none;
+      stroke: var(--ok);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: draw 0.32s ease 0.16s forwards;
+    }
+    .status-text { margin-top: 12px; font-size: 14px; font-weight: 700; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  </style>
+</head>
+<body>
+
+  <!-- TAB 1: CUADRANTE -->
+  <div id="tab-cuadrante" class="tab-view active">
+    <div class="hero">
+      <div class="hero-ring" id="heroRing"></div>
+      <div class="hero-info">
+        <div class="hero-label" id="heroLabel">Estado actual</div>
+        <div class="hero-title" id="heroTitle">Sincronizando…</div>
+        <div class="hero-sub" id="heroSub">Calculando próxima guardia</div>
+      </div>
+      <button class="range-toggle" id="btnRangeMode" onclick="toggleModoRango()">🌴 Rango</button>
+    </div>
+
+    <div class="header">
+      <button class="nav-btn" onclick="cambiarMes(-1)">‹</button>
+      <div class="mes-titulo" id="mesTitulo">Cargando…</div>
+      <button class="nav-btn" onclick="cambiarMes(1)">›</button>
+    </div>
+
+    <div class="weekdays">
+      <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- TAB 2: RESUMEN -->
+  <div id="tab-resumen" class="tab-view">
+    <div class="card">
+      <div class="hero-label" style="margin-bottom:10px;">Balance del mes</div>
+      <div class="mes-titulo" id="resumenMesTitulo" style="margin-bottom:14px;">—</div>
+      <div class="donut-wrap">
+        <svg width="124" height="124" viewBox="0 0 120 120" id="donutSvg"></svg>
+        <div class="legend-list" id="resumenLegend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CAMBIOS -->
+  <div id="tab-cambios" class="tab-view">
+    <div class="card">
+      <div class="hero-label" style="margin-bottom:8px;">Últimos movimientos</div>
+      <div id="cambiosList">Sin cambios recientes.</div>
+    </div>
+  </div>
+
+  <!-- Barra flotante Modo Rango -->
+  <div class="range-bar" id="rangeBar">
+    <div class="range-bar-txt" id="rangeBarTxt">Toca inicio y fin</div>
+    <div class="range-actions" id="rangeActions">
+      <button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>
+    </div>
+  </div>
+
+  <!-- Navegación inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" onclick="cambiarTab('cuadrante', this)">
+      <span>📅</span><span>Cuadrante</span>
+    </button>
+    <button class="nav-tab" onclick="cambiarTab('resumen', this)">
+      <span>📊</span><span>Resumen</span>
+    </button>
+    <button class="nav-tab" onclick="cambiarTab('cambios', this)">
+      <span>🕘</span><span>Cambios</span>
+    </button>
+  </nav>
+
+  <!-- Bottom Sheet edición -->
+  <div class="sheet-backdrop" id="sheetBackdrop" onclick="cerrarSheet()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-title">
+        <span id="sheetFecha">Día</span>
+        <button class="close-btn" onclick="cerrarSheet()">✕</button>
+      </div>
+      <div class="opts" id="optsGrid"></div>
+    </div>
+  </div>
+
+  <!-- Overlay SVG reactivo -->
+  <div class="overlay" id="overlay">
+    <svg class="svg-box" viewBox="0 0 100 100" id="statusSvg"></svg>
+    <div class="status-text" id="statusText">Cargando…</div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyohjebbpjsJn31An2zqNojOaGnazolChaOMM8mLilLomEswKk1DE8IvFyRqAG9b9mP/exec";
+
+    const tg = window.Telegram && Telegram.WebApp ? Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0b1120");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0b1120");
+    }
+
+    function haptico(tipo = "light") {
+      try {
+        if (tg && tg.HapticFeedback) {
+          if (tipo === "ok") tg.HapticFeedback.notificationOccurred("success");
+          else tg.HapticFeedback.impactOccurred(tipo);
+        }
+      } catch (e) {}
+    }
+
+    // Mapa oficial de colores Google Calendar -> CSS Hex
+    const GOOGLE_CAL_COLORS = {
+      "1": "#7986cb", "LAVENDER": "#7986cb",
+      "2": "#33b679", "SAGE": "#33b679",
+      "3": "#8e24aa", "GRAPE": "#8e24aa",
+      "4": "#e67c73", "FLAMINGO": "#e67c73",
+      "5": "#f6bf26", "BANANA": "#f6bf26",
+      "6": "#f4511e", "TANGERINE": "#f4511e",
+      "7": "#039be5", "PEACOCK": "#039be5",
+      "8": "#616161", "GRAPHITE": "#616161",
+      "9": "#3f51b5", "BLUEBERRY": "#3f51b5",
+      "10": "#0b8043", "BASIL": "#0b8043",
+      "11": "#d50000", "TOMATO": "#d50000"
+    };
+
+    const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG"]);
+    const mesesNombre = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    const hoy = new Date();
+    let vistaAnio = hoy.getFullYear();
+    let vistaMes = hoy.getMonth() + 1;
+    let diasActuales = {};
+    let configTurnos = {};
+    let codigosLista = ["D", "N", "V", "PV", "AV", "P0", "GL", "LIBRE"];
+    let proximasGlobal = [];
+    let ultimosCambiosGlobal = [];
+    let fechaSeleccionada = null;
+    let ultimaCambiada = null;
+
+    // Estado Modo Rango
+    let modoRango = false;
+    let rangoIni = null;
+    let rangoFin = null;
+
+    function resolverColor(codigo) {
+      if (!codigo || codigo === "LIBRE") return { bg: "transparent", fg: "#64748b" };
+      const cfg = configTurnos[codigo];
+      if (cfg && cfg.color) {
+        const raw = String(cfg.color).toUpperCase().trim();
+        const hex = raw.startsWith("#") ? raw : (GOOGLE_CAL_COLORS[raw] || "");
+        if (hex) {
+          const claro = (hex === "#f6bf26" || hex === "#f7fcc4");
+          return { bg: hex, fg: claro ? "#1e293b" : "#ffffff" };
+        }
+      }
+      if (codigo === "GL") return { bg: "#eab308", fg: "#1e293b" };
+      if (codigo === "V" || codigo === "PV" || codigo === "AV") return { bg: "#10b981", fg: "#052e16" };
+      if (codigo.startsWith("N")) return { bg: "#3f51b5", fg: "#ffffff" };
+      return { bg: "#f4511e", fg: "#ffffff" };
+    }
+
+    function tituloLargo(codigo) {
+      if (!codigo || codigo === "LIBRE") return "·";
+      const cfg = configTurnos[codigo];
+      return (cfg && cfg.titulo) ? cfg.titulo : codigo;
+    }
+
+    function iconoSvg(codigo, colorHex) {
+      const c = colorHex || "#38bdf8";
+      if (!codigo || codigo === "LIBRE") return "";
+      const t = (tituloLargo(codigo) + " " + codigo).toUpperCase();
+      if (t.includes("DIA") || codigo === "D" || codigo === "M") {
+        return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
+      }
+      if (t.includes("NIT") || codigo.startsWith("N")) {
+        return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="${c}"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
+      }
+      if (codigo === "V" || codigo === "PV" || codigo === "AV") {
+        return `<svg class="mini-ico" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>`;
+      }
+      return "";
+    }
+
+    function mostrarEstado(modo, texto) {
+      const ov = document.getElementById("overlay");
+      const svg = document.getElementById("statusSvg");
+      document.getElementById("statusText").textContent = texto || "";
+      if (modo === "loading") {
+        svg.innerHTML = '<circle class="ring-bg" cx="50" cy="50" r="36"></circle><circle class="ring-spin" cx="50" cy="50" r="36"></circle>';
+      } else {
+        svg.innerHTML = '<circle class="ring-ok" cx="50" cy="50" r="36"></circle><path class="check-path" d="M32 51 L45 64 L69 38"></path>';
+      }
+      ov.classList.add("show");
+    }
+
+    function ocultarEstado(delayMs = 0) {
+      setTimeout(() => document.getElementById("overlay").classList.remove("show"), delayMs);
+    }
+
+    function renderizarHero() {
+      const ring = document.getElementById("heroRing");
+      const lbl = document.getElementById("heroLabel");
+      const ttl = document.getElementById("heroTitle");
+      const sub = document.getElementById("heroSub");
+
+      if (!proximasGlobal || proximasGlobal.length === 0) {
+        ring.innerHTML = `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#334155" stroke-width="5"/><circle cx="32" cy="32" r="10" fill="#38bdf8" opacity="0.25"/></svg>`;
+        lbl.textContent = "Estado";
+        ttl.textContent = "Sin guardias próximas";
+        sub.textContent = "Desliza o pulsa › para ver 2027";
+        return;
+      }
+
+      const prox = proximasGlobal[0];
+      const cfg = configTurnos[prox.turno] || {};
+      const col = resolverColor(prox.turno);
+      const p = prox.fechaIso.split("-");
+      const horaIni = cfg.todoElDia ? 0 : (cfg.hInicio || 7);
+      const fechaTarget = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), horaIni, 0, 0);
+      const diffMs = fechaTarget - new Date();
+      const diffH = Math.max(0, Math.floor(diffMs / 3600000));
+      const d = Math.floor(diffH / 24);
+      const h = diffH % 24;
+
+      const txtFecha = p[2] + "/" + p[1];
+      lbl.textContent = diffMs <= 0 ? "Hoy" : "Próxima guardia · " + txtFecha;
+      ttl.textContent = tituloLargo(prox.turno);
+      ttl.style.color = col.bg === "transparent" ? "#f8fafc" : col.bg;
+      sub.textContent = diffMs <= 0 ? "En curso o programada hoy" : (d > 0 ? `En ${d}d ${h}h (${String(horaIni).padStart(2,"0")}:00)` : `En ${h}h (${String(horaIni).padStart(2,"0")}:00)`);
+
+      ring.innerHTML = `<svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="5"/>
+        <circle cx="32" cy="32" r="26" fill="none" stroke="${col.bg}" stroke-width="5" stroke-linecap="round" stroke-dasharray="120 170" transform="rotate(-90 32 32)"/>
+      </svg><div style="position:absolute;transform:scale(1.6);display:grid;place-items:center;">${iconoSvg(prox.turno, col.bg)}</div>`;
+    }
+
+    function renderizarCalendario() {
+      document.getElementById("mesTitulo").textContent = mesesNombre[vistaMes - 1] + " " + vistaAnio;
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      const primerDia = new Date(vistaAnio, vistaMes - 1, 1);
+      const offsetLunes = (primerDia.getDay() + 6) % 7;
+      const totalDias = new Date(vistaAnio, vistaMes, 0).getDate();
+
+      for (let i = 0; i < offsetLunes; i++) {
+        const empty = document.createElement("div");
+        empty.className = "day empty";
+        grid.appendChild(empty);
+      }
+
+      const hoyIso = hoy.getFullYear() + "-" + String(hoy.getMonth()+1).padStart(2,"0") + "-" + String(hoy.getDate()).padStart(2,"0");
+
+      let hitsRango = 0;
+      const minR = rangoIni && rangoFin ? (rangoIni < rangoFin ? rangoIni : rangoFin) : rangoIni;
+      const maxR = rangoIni && rangoFin ? (rangoIni < rangoFin ? rangoFin : rangoIni) : rangoIni;
+
+      for (let d = 1; d <= totalDias; d++) {
+        const iso = vistaAnio + "-" + String(vistaMes).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+        const info = diasActuales[iso] || { turno: "LIBRE", esCambio: false };
+        const col = resolverColor(info.turno);
+
+        const cell = document.createElement("div");
+        let cls = "day";
+        if (iso === hoyIso) cls += " today";
+        if (iso === ultimaCambiada) cls += " flash";
+
+        if (modoRango && minR && maxR && iso >= minR && iso <= maxR) {
+          if (!NO_VACACIONES.has(info.turno)) {
+            cls += " in-range-hit";
+            hitsRango++;
+          } else {
+            cls += " in-range-skip";
+          }
+        }
+
+        cell.className = cls;
+        cell.onclick = () => tocarDia(iso, d, info.turno);
+
+        const num = document.createElement("div");
+        num.className = "day-num";
+        num.innerHTML = `<span>${d}</span>${iconoSvg(info.turno, col.bg)}`;
+
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = tituloLargo(info.turno);
+        badge.style.background = col.bg;
+        badge.style.color = col.fg;
+
+        cell.appendChild(num);
+        cell.appendChild(badge);
+        if (info.esCambio) {
+          const dot = document.createElement("div");
+          dot.className = "dot-cambio";
+          cell.appendChild(dot);
+        }
+        grid.appendChild(cell);
+      }
+      ultimaCambiada = null;
+
+      if (modoRango) actualizarBarraRango(hitsRango, minR, maxR);
+    }
+
+    function renderizarResumen() {
+      document.getElementById("resumenMesTitulo").textContent = mesesNombre[vistaMes - 1] + " " + vistaAnio;
+      const conteo = {};
+      let total = 0;
+      Object.values(diasActuales).forEach((d) => {
+        if (!d.turno || d.turno === "LIBRE") return;
+        conteo[d.turno] = (conteo[d.turno] || 0) + 1;
+        total++;
+      });
+
+      const svg = document.getElementById("donutSvg");
+      const leg = document.getElementById("resumenLegend");
+      svg.innerHTML = "";
+      leg.innerHTML = "";
+
+      if (total === 0) {
+        svg.innerHTML = '<circle cx="60" cy="60" r="44" fill="none" stroke="#334155" stroke-width="14"/><text x="60" y="65" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="700">0</text>';
+        leg.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Sin eventos este mes.</div>';
+        return;
+      }
+
+      const r = 44;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      Object.keys(conteo).sort((a,b) => conteo[b] - conteo[a]).forEach((k) => {
+        const val = conteo[k];
+        const frac = val / total;
+        const col = resolverColor(k).bg;
+        const dash = frac * circ;
+
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", "60");
+        c.setAttribute("cy", "60");
+        c.setAttribute("r", r);
+        c.setAttribute("fill", "none");
+        c.setAttribute("stroke", col);
+        c.setAttribute("stroke-width", "14");
+        c.setAttribute("stroke-dasharray", `${dash} ${circ - dash}`);
+        c.setAttribute("stroke-dashoffset", -offset);
+        c.setAttribute("transform", "rotate(-90 60 60)");
+        svg.appendChild(c);
+        offset += dash;
+
+        leg.innerHTML += `<div class="legend-item">
+          <div class="legend-left"><span class="swatch" style="background:${col}"></span><span>${tituloLargo(k)}</span></div>
+          <strong>${val}</strong>
+        </div>`;
+      });
+
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", "60");
+      txt.setAttribute("y", "66");
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", "#f8fafc");
+      txt.setAttribute("font-size", "22");
+      txt.setAttribute("font-weight", "800");
+      txt.textContent = total;
+      svg.appendChild(txt);
+    }
+
+    function renderizarCambios() {
+      const box = document.getElementById("cambiosList");
+      if (!ultimosCambiosGlobal || ultimosCambiosGlobal.length === 0) {
+        box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">No hay cambios registrados.</div>';
+        return;
+      }
+      box.innerHTML = ultimosCambiosGlobal.map((c) => `
+        <div class="tl-item">
+          <div>
+            <div class="tl-date">${c.fecha}</div>
+            <div class="tl-note">${c.nota || "Manual"}</div>
+          </div>
+          <div class="tl-shift">${c.antes || "·"} → ${c.despues}</div>
+        </div>
+      `).join("");
+    }
+
+    function cargarMes() {
+      mostrarEstado("loading", "Cargando cuadrante…");
+      fetch(`${API_URL}?action=mes&anio=${vistaAnio}&mes=${vistaMes}`)
+        .then(r => r.json())
+        .then((res) => {
+          diasActuales = res.dias || {};
+          configTurnos = res.configTurnos || {};
+          proximasGlobal = res.proximas || [];
+          ultimosCambiosGlobal = res.ultimosCambios || [];
+          if (res.codigosDisponibles && res.codigosDisponibles.length > 0) {
+            codigosLista = Array.from(new Set([...res.codigosDisponibles, "LIBRE"]));
+          }
+          renderizarHero();
+          renderizarCalendario();
+          renderizarResumen();
+          renderizarCambios();
+          ocultarEstado(0);
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error al cargar: " + err.message);
+        });
+    }
+
+    function cambiarMes(delta) {
+      haptico("light");
+      vistaMes += delta;
+      if (vistaMes < 1) { vistaMes = 12; vistaAnio--; }
+      if (vistaMes > 12) { vistaMes = 1; vistaAnio++; }
+      cargarMes();
+    }
+
+    function cambiarTab(nombre, btn) {
+      haptico("light");
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("tab-" + nombre).classList.add("active");
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    // Modo Rango
+    function toggleModoRango() {
+      haptico("medium");
+      modoRango = !modoRango;
+      rangoIni = null;
+      rangoFin = null;
+      document.getElementById("btnRangeMode").classList.toggle("active", modoRango);
+      document.getElementById("rangeBar").classList.toggle("show", modoRango);
+      actualizarBarraRango(0, null, null);
+      renderizarCalendario();
+    }
+
+    function actualizarBarraRango(hits, minR, maxR) {
+      const txt = document.getElementById("rangeBarTxt");
+      const act = document.getElementById("rangeActions");
+      if (!minR) {
+        txt.textContent = "Toca el primer día";
+        act.innerHTML = `<button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`;
+      } else if (minR === maxR) {
+        txt.textContent = "Ahora toca el último día";
+        act.innerHTML = `<button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`;
+      } else {
+        txt.textContent = `${hits} guardias sustituibles`;
+        act.innerHTML = hits > 0
+          ? `<button class="rb-btn" onclick="aplicarRango('V')">V</button><button class="rb-btn" onclick="aplicarRango('PV')">PV</button><button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`
+          : `<button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`;
+      }
+    }
+
+    function tocarDia(iso, dia, turnoActual) {
+      haptico("light");
+      if (modoRango) {
+        if (!rangoIni || (rangoIni && rangoFin && rangoIni !== rangoFin)) {
+          rangoIni = iso;
+          rangoFin = iso;
+        } else {
+          rangoFin = iso;
+        }
+        renderizarCalendario();
+        return;
+      }
+      abrirSheet(iso, dia, turnoActual);
+    }
+
+    function aplicarRango(codigo) {
+      const ini = rangoIni < rangoFin ? rangoIni : rangoFin;
+      const fin = rangoIni < rangoFin ? rangoFin : rangoIni;
+      toggleModoRango();
+      mostrarEstado("loading", `Aplicando ${codigo} al rango…`);
+      fetch(`${API_URL}?action=rango&inicio=${ini}&fin=${fin}&codigo=${encodeURIComponent(codigo)}`)
+        .then(r => r.json())
+        .then((res) => {
+          if (res.ok) {
+            haptico("ok");
+            mostrarEstado("ok", `${res.cambiados} guardias actualizadas`);
+            setTimeout(() => cargarMes(), 650);
+          } else {
+            ocultarEstado(0);
+            alert(res.mensaje);
+          }
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error: " + err.message);
+        });
+    }
+
+    function abrirSheet(iso, dia, turnoActual) {
+      fechaSeleccionada = iso;
+      document.getElementById("sheetFecha").textContent = `${dia} de ${mesesNombre[vistaMes - 1]} (${tituloLargo(turnoActual)})`;
+      const opts = document.getElementById("optsGrid");
+      opts.innerHTML = "";
+      codigosLista.forEach((cod) => {
+        const col = resolverColor(cod);
+        const b = document.createElement("button");
+        b.className = "opt-btn";
+        b.style.background = col.bg === "transparent" ? "#243248" : col.bg;
+        b.style.color = col.bg === "transparent" ? "#f8fafc" : col.fg;
+        b.innerHTML = `<span>${cod === "LIBRE" ? "Libre / Borrar" : tituloLargo(cod)}</span><span style="opacity:0.75;font-size:11px;">${cod}</span>`;
+        b.onclick = () => guardarCambio(cod);
+        opts.appendChild(b);
+      });
+      document.getElementById("sheetBackdrop").classList.add("show");
+    }
+
+    function cerrarSheet() {
+      document.getElementById("sheetBackdrop").classList.remove("show");
+    }
+
+    function guardarCambio(codigo) {
+      cerrarSheet();
+      mostrarEstado("loading", "Sincronizando " + tituloLargo(codigo) + "…");
+      fetch(`${API_URL}?action=guardar&fecha=${fechaSeleccionada}&codigo=${encodeURIComponent(codigo)}`)
+        .then(r => r.json())
+        .then((res) => {
+          if (res.ok) {
+            haptico("ok");
+            diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
+            ultimaCambiada = fechaSeleccionada;
+            renderizarCalendario();
+            renderizarResumen();
+            mostrarEstado("ok", "Guardado ✓");
+            ocultarEstado(600);
+          } else {
+            ocultarEstado(0);
+            alert(res.mensaje);
+          }
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error: " + err.message);
+        });
+    }
+
+    // Gesto swipe izquierda / derecha para cambiar de mes
+    let touchX = 0;
+    const tabCuad = document.getElementById("tab-cuadrante");
+    tabCuad.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+    tabCuad.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 65) cambiarMes(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    cargarMes();
+  </script>
+</body>
+</html>
