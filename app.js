@@ -36,6 +36,8 @@
   };
 
   const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG"]);
+  const CODIGOS_CON_OBS = new Set(["CG", "DC", "NC"]);
+  const HORAS_P0_RAPIDAS = [0, 2, 4, 6, 12];
   const TAB_INDEX = { cuadrante: 0, resumen: 1, cambios: 2 };
   let tabActualIdx = 0;
 
@@ -51,6 +53,9 @@
   let turnoSeleccionado = "LIBRE";
   let ultimaCambiada = null;
   let propuestaActualTexto = "";
+
+  let codigoPendienteObs = null;
+  let horasP0Seleccionadas = 0;
 
   const cacheMeses = {};
   const cargandoAnio = {};
@@ -304,13 +309,14 @@
 
       const badge = document.createElement("div");
       badge.className = "badge";
-      badge.textContent = textoBadge(info.turno);
+      const p0Tag = info.p0Horas ? ` +${info.p0Horas}h` : "";
+      badge.textContent = textoBadge(info.turno) + p0Tag;
       badge.style.background = col.bg;
       badge.style.color = col.fg;
 
       cell.appendChild(num);
       cell.appendChild(badge);
-      if (info.esCambio) {
+      if (info.esCambio || info.observaciones) {
         cell.insertAdjacentHTML("beforeend", `<svg class="ripple-cambio" viewBox="0 0 14 14"><circle class="ripple-wave" cx="7" cy="7" r="4.5" fill="none" stroke="#38bdf8" stroke-width="1.4"/><circle cx="7" cy="7" r="2.4" fill="#38bdf8"/></svg>`);
       }
       grid.appendChild(cell);
@@ -365,7 +371,7 @@
     }
     box.innerHTML = ultimosCambiosGlobal.map((c, idx) => {
       const esUltimoActivo = idx === 0 && c.estado !== "ANULADO";
-      const nota = c.nota || i18n.t("manualNote");
+      const nota = c.observaciones || c.nota || i18n.t("manualNote");
       const anulado = c.estado === "ANULADO" ? ` · ${i18n.t("annulled")}` : "";
       return `<div class="tl-item${animar ? " stagger-in" : ""}" style="${animar ? `animation-delay:${idx * 75}ms` : ""}">
         <div>
@@ -533,11 +539,33 @@
       });
   }
 
+  function renderizarChipsP0() {
+    const row = document.getElementById("p0QuickRow");
+    if (!row) return;
+    row.innerHTML = HORAS_P0_RAPIDAS.map((h) => {
+      const active = horasP0Seleccionadas === h ? " active" : "";
+      const label = h === 0 ? "P0: 0h" : `P0: +${h}h`;
+      return `<button type="button" class="p0-chip${active}" data-p0="${h}">${label}</button>`;
+    }).join("");
+    row.querySelectorAll("[data-p0]").forEach((btn) => {
+      btn.onclick = () => {
+        horasP0Seleccionadas = parseInt(btn.dataset.p0, 10) || 0;
+        haptico("light");
+        renderizarChipsP0();
+      };
+    });
+  }
+
   function abrirSheet(iso, dia, turnoActual) {
     fechaSeleccionada = iso;
     turnoSeleccionado = turnoActual;
+    codigoPendienteObs = null;
+    horasP0Seleccionadas = diasActuales[iso]?.p0Horas || 0;
+
     document.getElementById("sheetFecha").textContent = `${dia} de ${i18n.t("months")[vistaMes - 1]} (${tituloLargo(turnoActual)})`;
     document.getElementById("relevoPanel").style.display = "none";
+    document.getElementById("obsPanel")?.classList.remove("show");
+    renderizarChipsP0();
 
     const opts = document.getElementById("optsGrid");
     opts.innerHTML = "";
@@ -548,13 +576,15 @@
       b.style.background = col.bg === "transparent" ? "#243248" : col.bg;
       b.style.color = col.bg === "transparent" ? "#f8fafc" : col.fg;
       b.innerHTML = `<span>${cod === "LIBRE" ? i18n.t("freeDelete") : tituloLargo(cod)}</span><span style="opacity:0.75;font-size:11px;">${cod}</span>`;
-      b.onclick = () => guardarCambio(cod);
+      b.onclick = () => prepararGuardadoTurno(cod);
       opts.appendChild(b);
     });
     document.getElementById("sheetBackdrop").classList.add("show");
   }
 
   function cerrarSheet() {
+    codigoPendienteObs = null;
+    document.getElementById("obsPanel")?.classList.remove("show");
     document.getElementById("sheetBackdrop").classList.remove("show");
   }
 
@@ -604,15 +634,48 @@
     else window.open(url, "_blank");
   }
 
-  function guardarCambio(codigo) {
+  function prepararGuardadoTurno(codigo) {
+    if (CODIGOS_CON_OBS.has(codigo)) {
+      codigoPendienteObs = codigo;
+      const panel = document.getElementById("obsPanel");
+      const input = document.getElementById("obsInput");
+      const lbl = document.getElementById("obsCodigoLbl");
+      if (lbl) lbl.textContent = codigo;
+      if (input) {
+        input.value = diasActuales[fechaSeleccionada]?.observaciones || "";
+        panel?.classList.add("show");
+        input.focus();
+      }
+      return;
+    }
+    ejecutarGuardadoTurno(codigo, "", horasP0Seleccionadas);
+  }
+
+  function confirmarObservacionTurno() {
+    if (!codigoPendienteObs) return;
+    const input = document.getElementById("obsInput");
+    const obs = input ? input.value.trim() : "";
+    const cod = codigoPendienteObs;
+    codigoPendienteObs = null;
+    document.getElementById("obsPanel")?.classList.remove("show");
+    ejecutarGuardadoTurno(cod, obs, horasP0Seleccionadas);
+  }
+
+  function ejecutarGuardadoTurno(codigo, observaciones = "", horasP0 = 0) {
     if (!fechaSeleccionada) return;
     const fechaObj = fechaSeleccionada;
     cerrarSheet();
     mostrarEstado("loading", i18n.t("syncingCode", { title: tituloLargo(codigo) }));
 
-    const url = `${API_URL}?action=guardar&fecha=${encodeURIComponent(fechaObj)}&codigo=${encodeURIComponent(codigo)}`;
+    const params = new URLSearchParams({
+      action: "guardar",
+      fecha: fechaObj,
+      codigo,
+      observaciones,
+      p0Horas: String(horasP0 || 0)
+    });
 
-    fetch(url)
+    fetch(`${API_URL}?${params.toString()}`)
       .then(async (r) => {
         const texto = await r.text();
         try {
@@ -624,9 +687,15 @@
       .then((res) => {
         if (res && res.ok) {
           haptico("ok");
-          diasActuales[fechaObj] = { turno: codigo, esCambio: true };
+          diasActuales[fechaObj] = {
+            turno: codigo,
+            esCambio: true,
+            observaciones,
+            p0Horas: horasP0 || 0
+          };
           cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
           ultimaCambiada = fechaObj;
+          horasP0Seleccionadas = 0;
           renderizarCalendario();
           renderizarResumen(false);
           mostrarEstado("ok", i18n.t("savedOk"));
@@ -666,6 +735,12 @@
     document.getElementById("btnProponerCambio").onclick = () => abrirFlujoRelevo();
     document.getElementById("btnCopiarRelevo").onclick = () => copiarPropuestaRelevo();
     document.getElementById("btnWaRelevo").onclick = () => compartirPropuestaWhatsApp();
+
+    document.getElementById("btnConfirmarObs")?.addEventListener("click", confirmarObservacionTurno);
+    document.getElementById("btnCancelarObs")?.addEventListener("click", () => {
+      codigoPendienteObs = null;
+      document.getElementById("obsPanel")?.classList.remove("show");
+    });
 
     let touchX = 0;
     const tabCuad = document.getElementById("tab-cuadrante");
