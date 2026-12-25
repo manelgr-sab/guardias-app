@@ -143,11 +143,14 @@
 
     .hero-info { flex: 1; min-width: 0; }
     .hero-label {
-      font-size: 11px;
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
       font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .hero-title {
       font-size: 18px;
@@ -222,9 +225,7 @@
     }
 
     /* Contenedor con capa SVG de conexión de ciclos */
-    .grid-wrap {
-      position: relative;
-    }
+    .grid-wrap { position: relative; }
 
     .cycle-svg {
       position: absolute;
@@ -236,10 +237,7 @@
       overflow: visible;
     }
 
-    .grid {
-      position: relative;
-      z-index: 2;
-    }
+    .grid { position: relative; z-index: 2; }
 
     .day {
       background: rgba(22, 32, 50, 0.78);
@@ -268,12 +266,8 @@
       background: rgba(16, 185, 129, 0.22);
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
     }
-    .day.in-range-skip {
-      opacity: 0.38;
-    }
-    .day.flash {
-      animation: cellFlash 0.55s ease;
-    }
+    .day.in-range-skip { opacity: 0.38; }
+    .day.flash { animation: cellFlash 0.55s ease; }
 
     @keyframes cellFlash {
       0% { transform: scale(0.92); box-shadow: 0 0 0 rgba(34,197,94,0); }
@@ -290,11 +284,7 @@
       gap: 3px;
     }
 
-    .mini-ico {
-      width: 12px;
-      height: 12px;
-      display: inline-block;
-    }
+    .mini-ico { width: 12px; height: 12px; display: inline-block; }
 
     .badge {
       font-size: 8.5px;
@@ -367,18 +357,84 @@
     }
     .rb-btn.cancel { background: rgba(255,255,255,0.14); color: #fff; }
 
-    /* Secciones tabs */
+    /* Secciones tabs con Slide direccional (1+3) */
     .tab-view { display: none; }
-    .tab-view.active { display: block; animation: fadeIn 0.2s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .tab-view.active { display: block; }
+    .tab-view.slide-in-right {
+      animation: slideInRight 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .tab-view.slide-in-left {
+      animation: slideInLeft 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Coreografía SVG al entrar en Resumen y Cambios */
+    .donut-enter {
+      transform-origin: 60px 60px;
+      animation: donutSpinIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes donutSpinIn {
+      from { opacity: 0; transform: rotate(-60deg) scale(0.88); }
+      to { opacity: 1; transform: rotate(0deg) scale(1); }
+    }
+
+    .spark-area-enter {
+      animation: fadeSoft 0.65s ease 0.12s both;
+    }
+    @keyframes fadeSoft {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .hm-enter {
+      animation: hmRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+    }
+    @keyframes hmRise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tl-item.stagger-in {
+      animation: itemCascade 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes itemCascade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .card {
       background: var(--surface);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 16px;
       margin-bottom: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-stat {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     .donut-wrap {
@@ -390,6 +446,40 @@
     .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
     .legend-left { display: flex; align-items: center; gap: 8px; }
     .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* Sparkline y Heatmap anual */
+    .sparkline-box { width: 100%; overflow: hidden; }
+    .sparkline-svg { width: 100%; height: 118px; display: block; }
+    .spark-note { font-size: 11px; color: var(--muted); margin-top: 6px; text-align: center; }
+
+    .heatmap-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .heatmap-svg { display: block; min-width: 560px; height: auto; }
+    .hm-cell { cursor: pointer; transition: opacity 0.15s ease; }
+    .hm-cell:active { opacity: 0.65; }
+    .hm-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .hm-leg-items { display: flex; align-items: center; gap: 10px; }
+    .hm-leg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .hm-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+    .hm-tip {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      min-height: 16px;
+    }
 
     .tl-item {
       display: flex;
@@ -404,7 +494,7 @@
     .tl-note { font-size: 11px; color: var(--muted); }
     .tl-shift { font-weight: 800; color: var(--accent); }
 
-    /* Navegación inferior */
+    /* Navegación inferior con píldora líquida */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -412,13 +502,30 @@
       bottom: 0;
       background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
       z-index: 30;
     }
+    .nav-pill {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 3);
+      height: calc(100% - 12px - env(safe-area-inset-bottom));
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.18), rgba(56, 189, 248, 0.06));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.16);
+      transition: transform 0.34s cubic-bezier(0.34, 1.32, 0.64, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
     .nav-tab {
+      position: relative;
+      z-index: 1;
       background: transparent;
       border: none;
       color: var(--muted);
@@ -428,10 +535,17 @@
       flex-direction: column;
       align-items: center;
       gap: 4px;
+      padding: 4px 0;
       cursor: pointer;
+      transition: color 0.22s ease, transform 0.18s ease;
     }
-    .nav-tab svg { width: 20px; height: 20px; }
+    .nav-tab svg {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
     .nav-tab.active { color: var(--accent); }
+    .nav-tab.active svg { transform: translateY(-1px) scale(1.06); }
 
     /* Bottom sheet */
     .sheet-backdrop {
@@ -615,7 +729,7 @@
     </div>
   </div>
 
-  <!-- TAB 2: RESUMEN -->
+  <!-- TAB 2: RESUMEN (Dashboard de cabina) -->
   <div id="tab-resumen" class="tab-view">
     <div class="card">
       <div class="hero-label" style="margin-bottom:10px;">Balance del mes</div>
@@ -623,6 +737,36 @@
       <div class="donut-wrap">
         <svg width="124" height="124" viewBox="0 0 120 120" id="donutSvg"></svg>
         <div class="legend-list" id="resumenLegend"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="hero-label">Carga de guardias · <span id="sparkYearLabel">—</span></div>
+        <div class="card-stat" id="sparkTotalBadge">Cargando…</div>
+      </div>
+      <div class="sparkline-box">
+        <svg class="sparkline-svg" viewBox="0 0 340 118" id="sparklineSvg"></svg>
+      </div>
+      <div class="spark-note" id="sparkNote">Sincronizando meses del año…</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="hero-label">Mapa anual · <span id="hmYearLabel">—</span></div>
+        <div class="card-stat" id="hmVacBadge">—</div>
+      </div>
+      <div class="heatmap-scroll">
+        <svg class="heatmap-svg" viewBox="0 0 582 96" id="heatmapSvg"></svg>
+      </div>
+      <div class="hm-legend">
+        <div class="hm-leg-items">
+          <span class="hm-leg-item"><span class="hm-dot" style="background:#f4511e"></span>Día</span>
+          <span class="hm-leg-item"><span class="hm-dot" style="background:#3f51b5"></span>Noche</span>
+          <span class="hm-leg-item"><span class="hm-dot" style="background:#10b981"></span>Vac/Desc</span>
+          <span class="hm-leg-item"><span class="hm-dot" style="background:rgba(148,163,184,0.16)"></span>Libre</span>
+        </div>
+        <div class="hm-tip" id="hmTip">Toca un día para ver detalle</div>
       </div>
     </div>
   </div>
@@ -643,8 +787,9 @@
     </div>
   </div>
 
-  <!-- Navegación inferior con SVGs monocromos -->
+  <!-- Navegación inferior con píldora líquida e iconos SVG -->
   <nav class="bottom-nav">
+    <div class="nav-pill" id="navPill"></div>
     <button class="nav-tab active" onclick="cambiarTab('cuadrante', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="4" width="18" height="18" rx="3"></rect>
@@ -728,6 +873,10 @@
 
     const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG"]);
     const mesesNombre = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    const mesesCortos = ["E","F","M","A","M","J","J","A","S","O","N","D"];
+    const TAB_INDEX = { cuadrante: 0, resumen: 1, cambios: 2 };
+    let tabActualIdx = 0;
+
     const hoy = new Date();
     let vistaAnio = hoy.getFullYear();
     let vistaMes = hoy.getMonth() + 1;
@@ -738,6 +887,10 @@
     let ultimosCambiosGlobal = [];
     let fechaSeleccionada = null;
     let ultimaCambiada = null;
+
+    // Caché anual en memoria para Sparkline y Heatmap
+    const cacheMeses = {};
+    const cargandoAnio = {};
 
     let modoRango = false;
     let rangoIni = null;
@@ -775,6 +928,18 @@
       return t.length > 6 ? t.slice(0, 5) : t;
     }
 
+    function esGuardiaCodigo(cod) {
+      if (!cod || cod === "LIBRE") return false;
+      const t = (tituloLargo(cod) + " " + cod).toUpperCase();
+      return t.includes("DIA") || t.includes("NIT") || cod === "D" || cod === "M" || cod.startsWith("N");
+    }
+
+    function esDescVacCodigo(cod) {
+      if (!cod || cod === "LIBRE") return false;
+      const t = (tituloLargo(cod) + " " + cod).toUpperCase();
+      return t.includes("DESC") || cod === "V" || cod === "PV" || cod === "AV";
+    }
+
     function iconoSvg(codigo, colorHex) {
       const c = colorHex || "#38bdf8";
       if (!codigo || codigo === "LIBRE") return "";
@@ -791,7 +956,7 @@
       return "";
     }
 
-    /* Escena SVG de fondo del Hero (sol recolocado para no quedar oculto tras Rango) */
+    /* Escena SVG de fondo del Hero */
     function renderizarEscena(estado) {
       const box = document.getElementById("heroScene");
       if (!box) return;
@@ -872,7 +1037,7 @@
       }
     }
 
-    /* Nueva micro-mascota estilo visor oscuro + anillo de progreso real */
+    /* Micro-mascota visor oscuro + anillo de progreso real */
     function renderizarMascota(estado, progreso = 0.72) {
       const box = document.getElementById("heroMascot");
       const r = 28;
@@ -910,19 +1075,13 @@
           stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOff}" transform="rotate(-90 32 32)"/>
         <g class="mascot-float">
           ${extra}
-          <!-- Antena / coronilla -->
           <rect x="29.5" y="19" width="5" height="4.5" rx="2.5" fill="${shell}"/>
-          <!-- Casco / cuerpo redondeado -->
           <path d="M18 35 C18 23, 46 23, 46 35 L46 37 C46 43, 41 44, 32 44 C23 44, 18 43, 18 37 Z" fill="${shell}"/>
-          <!-- Pequeñas orejeras laterales -->
           <circle cx="17.5" cy="34.5" r="2.6" fill="${shell}"/>
           <circle cx="46.5" cy="34.5" r="2.6" fill="${shell}"/>
-          <!-- Brillo superior -->
           <path d="M23.5 26.5 Q32 23.5 40.5 26.5" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>
-          <!-- Visor oscuro -->
           <rect x="21" y="27.5" width="22" height="15" rx="6.5" fill="#0f172a" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
           ${face}
-          <!-- Pequeño cuello / base flotante -->
           <rect x="27.5" y="46.5" width="9" height="3.2" rx="1.6" fill="${shell}"/>
         </g>
       </svg>`;
@@ -1021,14 +1180,11 @@
       const titulo = tituloLargo(prox.turno);
       const tu = (titulo + " " + prox.turno).toUpperCase();
 
-      // Cálculo de progreso real para el anillo de la mascota
       let progreso = 0.72;
       if (diffMs <= 0) {
-        // En guardia: progreso dentro de las 12h
         const transcurridoMs = Math.abs(diffMs);
         progreso = Math.min(1, Math.max(0.08, transcurridoMs / (12 * 3600000)));
       } else {
-        // Cuenta atrás hacia la próxima guardia (ventana de 96h / 4 días de descanso)
         const horasFaltan = diffMs / 3600000;
         const baseVentana = Math.max(96, horasFaltan + 1);
         progreso = Math.max(0.12, Math.min(0.98, 1 - (horasFaltan / Math.min(336, baseVentana))));
@@ -1048,7 +1204,7 @@
       sub.textContent = diffMs <= 0 ? "En curso o programada hoy" : (d > 0 ? `En ${d}d ${h}h (${String(horaIni).padStart(2,"0")}:00)` : `En ${h}h (${String(horaIni).padStart(2,"0")}:00)`);
     }
 
-    /* Conexión visual de ciclos (Flow / Heatmap) con SVG dinámico */
+    /* Conexión visual de ciclos (Flow / Heatmap) */
     function dibujarConexionesCiclos() {
       const svg = document.getElementById("cycleSvg");
       const wrap = document.getElementById("gridWrap");
@@ -1060,12 +1216,6 @@
       svg.setAttribute("viewBox", `0 0 ${wrapRect.width} ${wrapRect.height}`);
 
       const cells = Array.from(document.querySelectorAll("#grid .day[data-iso]"));
-      const esGuardia = (cod) => {
-        if (!cod || cod === "LIBRE") return false;
-        const t = (tituloLargo(cod) + " " + cod).toUpperCase();
-        return t.includes("DIA") || t.includes("NIT") || cod === "D" || cod === "M" || cod.startsWith("N");
-      };
-
       const defs = [];
       const paths = [];
 
@@ -1075,12 +1225,10 @@
         const t1 = c1.dataset.turno;
         const t2 = c2.dataset.turno;
 
-        if (!esGuardia(t1) || !esGuardia(t2)) continue;
+        if (!esGuardiaCodigo(t1) || !esGuardiaCodigo(t2)) continue;
 
         const r1 = c1.getBoundingClientRect();
         const r2 = c2.getBoundingClientRect();
-
-        // Solo conectar si están en la misma fila o si es salto natural de domingo a lunes
         const x1 = r1.left - wrapRect.left + r1.width / 2;
         const y1 = r1.top - wrapRect.top + r1.height / 2;
         const x2 = r2.left - wrapRect.left + r2.width / 2;
@@ -1090,13 +1238,9 @@
         const col2 = resolverColor(t2).bg;
         const sameRow = Math.abs(y1 - y2) < 10;
 
-        let d = "";
-        if (sameRow) {
-          d = `M ${x1} ${y1} L ${x2} ${y2}`;
-        } else {
-          const midY = (y1 + y2) / 2;
-          d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
-        }
+        const d = sameRow
+          ? `M ${x1} ${y1} L ${x2} ${y2}`
+          : `M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}`;
 
         const gid = `cg_${i}`;
         defs.push(`<linearGradient id="${gid}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse">
@@ -1181,8 +1325,11 @@
       requestAnimationFrame(dibujarConexionesCiclos);
     }
 
-    function renderizarResumen() {
+    function renderizarResumen(animar = false) {
       document.getElementById("resumenMesTitulo").textContent = mesesNombre[vistaMes - 1] + " " + vistaAnio;
+      document.getElementById("sparkYearLabel").textContent = vistaAnio;
+      document.getElementById("hmYearLabel").textContent = vistaAnio;
+
       const conteo = {};
       let total = 0;
       Object.values(diasActuales).forEach((d) => {
@@ -1196,60 +1343,272 @@
       svg.innerHTML = "";
       leg.innerHTML = "";
 
+      if (animar) {
+        svg.classList.remove("donut-enter");
+        void svg.offsetWidth;
+        svg.classList.add("donut-enter");
+      }
+
       if (total === 0) {
         svg.innerHTML = '<circle cx="60" cy="60" r="44" fill="none" stroke="#334155" stroke-width="14"/><text x="60" y="65" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="700">0</text>';
         leg.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Sin eventos este mes.</div>';
-        return;
+      } else {
+        const r = 44;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+
+        Object.keys(conteo).sort((a,b) => conteo[b] - conteo[a]).forEach((k) => {
+          const val = conteo[k];
+          const frac = val / total;
+          const col = resolverColor(k).bg;
+          const dash = frac * circ;
+
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", "60");
+          c.setAttribute("cy", "60");
+          c.setAttribute("r", r);
+          c.setAttribute("fill", "none");
+          c.setAttribute("stroke", col);
+          c.setAttribute("stroke-width", "14");
+          c.setAttribute("stroke-dasharray", `${dash} ${circ - dash}`);
+          c.setAttribute("stroke-dashoffset", -offset);
+          c.setAttribute("transform", "rotate(-90 60 60)");
+          svg.appendChild(c);
+          offset += dash;
+
+          leg.innerHTML += `<div class="legend-item">
+            <div class="legend-left"><span class="swatch" style="background:${col}"></span><span>${tituloLargo(k)}</span></div>
+            <strong>${val}</strong>
+          </div>`;
+        });
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", "60");
+        txt.setAttribute("y", "66");
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("fill", "#f8fafc");
+        txt.setAttribute("font-size", "22");
+        txt.setAttribute("font-weight", "800");
+        txt.textContent = total;
+        svg.appendChild(txt);
       }
 
-      const r = 44;
-      const circ = 2 * Math.PI * r;
-      let offset = 0;
-
-      Object.keys(conteo).sort((a,b) => conteo[b] - conteo[a]).forEach((k) => {
-        const val = conteo[k];
-        const frac = val / total;
-        const col = resolverColor(k).bg;
-        const dash = frac * circ;
-
-        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        c.setAttribute("cx", "60");
-        c.setAttribute("cy", "60");
-        c.setAttribute("r", r);
-        c.setAttribute("fill", "none");
-        c.setAttribute("stroke", col);
-        c.setAttribute("stroke-width", "14");
-        c.setAttribute("stroke-dasharray", `${dash} ${circ - dash}`);
-        c.setAttribute("stroke-dashoffset", -offset);
-        c.setAttribute("transform", "rotate(-90 60 60)");
-        svg.appendChild(c);
-        offset += dash;
-
-        leg.innerHTML += `<div class="legend-item">
-          <div class="legend-left"><span class="swatch" style="background:${col}"></span><span>${tituloLargo(k)}</span></div>
-          <strong>${val}</strong>
-        </div>`;
-      });
-
-      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      txt.setAttribute("x", "60");
-      txt.setAttribute("y", "66");
-      txt.setAttribute("text-anchor", "middle");
-      txt.setAttribute("fill", "#f8fafc");
-      txt.setAttribute("font-size", "22");
-      txt.setAttribute("font-weight", "800");
-      txt.textContent = total;
-      svg.appendChild(txt);
+      renderizarSparklineAnual(vistaAnio, animar);
+      renderizarHeatmapAnual(vistaAnio, animar);
     }
 
-    function renderizarCambios() {
+    function asegurarDatosAnio(anio) {
+      const faltan = [];
+      for (let m = 1; m <= 12; m++) {
+        if (!cacheMeses[`${anio}-${m}`]) faltan.push(m);
+      }
+      if (faltan.length === 0 || cargandoAnio[anio]) return;
+      cargandoAnio[anio] = true;
+      document.getElementById("sparkNote").textContent = `Cargando ${anio} (${12 - faltan.length}/12 meses)…`;
+
+      Promise.allSettled(faltan.map((m) =>
+        fetch(`${API_URL}?action=mes&anio=${anio}&mes=${m}`)
+          .then(r => r.json())
+          .then((res) => {
+            cacheMeses[`${anio}-${m}`] = res.dias || {};
+            if (res.configTurnos && Object.keys(configTurnos).length === 0) {
+              configTurnos = res.configTurnos;
+            }
+          })
+      )).then(() => {
+        cargandoAnio[anio] = false;
+        if (vistaAnio === anio) {
+          renderizarSparklineAnual(anio, true);
+          renderizarHeatmapAnual(anio, true);
+        }
+      });
+    }
+
+    function renderizarSparklineAnual(anio, animar = false) {
+      const svg = document.getElementById("sparklineSvg");
+      const badge = document.getElementById("sparkTotalBadge");
+      const note = document.getElementById("sparkNote");
+      if (!svg) return;
+
+      const vals = [];
+      let cargados = 0;
+      let totalGuardias = 0;
+      for (let m = 1; m <= 12; m++) {
+        const dm = cacheMeses[`${anio}-${m}`];
+        if (!dm) { vals.push(0); continue; }
+        cargados++;
+        let g = 0;
+        Object.values(dm).forEach((d) => { if (esGuardiaCodigo(d.turno)) g++; });
+        vals.push(g);
+        totalGuardias += g;
+      }
+
+      badge.textContent = `${totalGuardias} guardias`;
+      const maxVal = Math.max(8, ...vals);
+      const padL = 18, padR = 14, padT = 18, padB = 26;
+      const w = 340 - padL - padR;
+      const h = 118 - padT - padB;
+      const stepX = w / 11;
+
+      const pts = vals.map((v, i) => ({
+        x: padL + i * stepX,
+        y: padT + h - (v / maxVal) * h,
+        v,
+        m: i + 1,
+        ok: !!cacheMeses[`${anio}-${i + 1}`]
+      }));
+
+      let lineD = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[i + 2] || p2;
+        const cp1x = p1.x + (p2.x - p0.x) / 6;
+        const cp1y = p1.y + (p2.y - p0.y) / 6;
+        const cp2x = p2.x - (p3.x - p1.x) / 6;
+        const cp2y = p2.y - (p3.y - p1.y) / 6;
+        lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      const areaD = `${lineD} L ${pts[11].x} ${padT + h} L ${pts[0].x} ${padT + h} Z`;
+
+      const dots = pts.map((p) => {
+        const isVista = p.m === vistaMes;
+        const r = isVista ? 4.4 : 2.8;
+        const col = isVista ? "#f97316" : (p.ok ? "#38bdf8" : "#475569");
+        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${col}" stroke="#0b1120" stroke-width="1.4"/>
+          ${isVista ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" fill="#fdba74" font-size="9.5" font-weight="800">${p.v}</text>` : ""}`;
+      }).join("");
+
+      const labels = pts.map((p, i) => {
+        const isVista = p.m === vistaMes;
+        return `<text x="${p.x.toFixed(1)}" y="110" text-anchor="middle" fill="${isVista ? "#f8fafc" : "#64748b"}" font-size="9.5" font-weight="${isVista ? "800" : "600"}">${mesesCortos[i]}</text>`;
+      }).join("");
+
+      svg.innerHTML = `<defs>
+          <linearGradient id="sparkArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="sparkStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="60%" stop-color="#818cf8"/>
+            <stop offset="100%" stop-color="#f97316"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT + h}" x2="${340 - padR}" y2="${padT + h}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>
+        <path class="${animar ? "spark-area-enter" : ""}" d="${areaD}" fill="url(#sparkArea)"/>
+        <path id="sparkLinePath" d="${lineD}" fill="none" stroke="url(#sparkStroke)" stroke-width="2.5" stroke-linecap="round"/>
+        ${dots}
+        ${labels}`;
+
+      if (animar) {
+        const lp = document.getElementById("sparkLinePath");
+        if (lp && lp.getTotalLength) {
+          const len = lp.getTotalLength();
+          lp.style.strokeDasharray = `${len}`;
+          lp.style.strokeDashoffset = `${len}`;
+          lp.getBoundingClientRect();
+          lp.style.transition = "stroke-dashoffset 0.72s cubic-bezier(0.22, 1, 0.36, 1)";
+          lp.style.strokeDashoffset = "0";
+        }
+      }
+
+      if (cargados === 12) {
+        const media = (totalGuardias / 12).toFixed(1);
+        note.textContent = `Media: ${media} guardias/mes · mes seleccionado resaltado en naranja`;
+      } else {
+        note.textContent = `Sincronizados ${cargados}/12 meses de ${anio}…`;
+      }
+    }
+
+    function renderizarHeatmapAnual(anio, animar = false) {
+      const svg = document.getElementById("heatmapSvg");
+      const vacBadge = document.getElementById("hmVacBadge");
+      if (!svg) return;
+
+      const cell = 8.4;
+      const gap = 2.2;
+      const step = cell + gap;
+      const offX = 14;
+      const offY = 16;
+
+      const ene1 = new Date(anio, 0, 1);
+      const offsetIni = (ene1.getDay() + 6) % 7;
+      const esBisiesto = (anio % 4 === 0 && anio % 100 !== 0) || (anio % 400 === 0);
+      const totalDias = esBisiesto ? 366 : 365;
+
+      let totalVac = 0;
+      const rects = [];
+      const monthLabels = [];
+      let ultimoMesLabel = -1;
+
+      for (let idx = 0; idx < totalDias; idx++) {
+        const dt = new Date(anio, 0, 1 + idx);
+        const m = dt.getMonth() + 1;
+        const d = dt.getDate();
+        const colIdx = Math.floor((idx + offsetIni) / 7);
+        const rowIdx = (idx + offsetIni) % 7;
+        const x = offX + colIdx * step;
+        const y = offY + rowIdx * step;
+
+        if (m !== ultimoMesLabel) {
+          ultimoMesLabel = m;
+          monthLabels.push(`<text x="${x.toFixed(1)}" y="10" fill="#64748b" font-size="8" font-weight="700">${mesesNombre[m - 1].slice(0, 3).toUpperCase()}</text>`);
+        }
+
+        const iso = `${anio}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const dm = cacheMeses[`${anio}-${m}`];
+        const turno = dm && dm[iso] ? dm[iso].turno : "";
+        let fill = "rgba(148,163,184,0.14)";
+        if (dm) {
+          if (esDescVacCodigo(turno)) {
+            fill = "#10b981";
+            totalVac++;
+          } else if (esGuardiaCodigo(turno)) {
+            fill = resolverColor(turno).bg;
+          } else if (turno && turno !== "LIBRE") {
+            fill = resolverColor(turno).bg;
+          }
+        } else {
+          fill = "rgba(148,163,184,0.06)";
+        }
+
+        const txt = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")} · ${turno ? tituloLargo(turno) : "Libre"}`;
+        rects.push(`<rect class="hm-cell" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell}" height="${cell}" rx="2" fill="${fill}" onclick="mostrarTipHeatmap('${txt.replace(/'/g, "")}')"/>`);
+      }
+
+      const dayMarks = ["L","","X","","V","","D"].map((l, i) =>
+        l ? `<text x="2" y="${(offY + i * step + 7).toFixed(1)}" fill="#64748b" font-size="7.5" font-weight="700">${l}</text>` : ""
+      ).join("");
+
+      const numCols = Math.ceil((totalDias + offsetIni) / 7);
+      const widthTotal = offX + numCols * step + 4;
+      svg.setAttribute("viewBox", `0 0 ${widthTotal.toFixed(0)} 96`);
+      svg.innerHTML = dayMarks + monthLabels.join("") + rects.join("");
+      vacBadge.textContent = `${totalVac} vac/desc`;
+
+      if (animar) {
+        svg.classList.remove("hm-enter");
+        void svg.offsetWidth;
+        svg.classList.add("hm-enter");
+      }
+    }
+
+    function mostrarTipHeatmap(texto) {
+      haptico("light");
+      const tip = document.getElementById("hmTip");
+      if (tip) tip.textContent = texto;
+    }
+
+    function renderizarCambios(animar = false) {
       const box = document.getElementById("cambiosList");
       if (!ultimosCambiosGlobal || ultimosCambiosGlobal.length === 0) {
         box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">No hay cambios registrados.</div>';
         return;
       }
-      box.innerHTML = ultimosCambiosGlobal.map((c) => `
-        <div class="tl-item">
+      box.innerHTML = ultimosCambiosGlobal.map((c, idx) => `
+        <div class="tl-item${animar ? " stagger-in" : ""}" style="${animar ? `animation-delay:${idx * 42}ms` : ""}">
           <div>
             <div class="tl-date">${c.fecha}</div>
             <div class="tl-note">${c.nota || "Manual"}</div>
@@ -1265,6 +1624,7 @@
         .then(r => r.json())
         .then((res) => {
           diasActuales = res.dias || {};
+          cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
           configTurnos = res.configTurnos || {};
           proximasGlobal = res.proximas || [];
           ultimosCambiosGlobal = res.ultimosCambios || [];
@@ -1273,8 +1633,8 @@
           }
           renderizarHero();
           renderizarCalendario();
-          renderizarResumen();
-          renderizarCambios();
+          renderizarResumen(false);
+          renderizarCambios(false);
           ocultarEstado(140);
         })
         .catch((err) => {
@@ -1292,12 +1652,33 @@
     }
 
     function cambiarTab(nombre, btn) {
+      const nuevoIdx = TAB_INDEX[nombre] ?? 0;
+      if (nuevoIdx === tabActualIdx) return;
       haptico("light");
-      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
-      document.getElementById("tab-" + nombre).classList.add("active");
+
+      const dirClass = nuevoIdx > tabActualIdx ? "slide-in-right" : "slide-in-left";
+      tabActualIdx = nuevoIdx;
+
+      const pill = document.getElementById("navPill");
+      if (pill) pill.style.transform = `translateX(${nuevoIdx * 100}%)`;
+
+      document.querySelectorAll(".tab-view").forEach((v) => {
+        v.classList.remove("active", "slide-in-right", "slide-in-left");
+      });
+      const vista = document.getElementById("tab-" + nombre);
+      vista.classList.add("active");
+      void vista.offsetWidth;
+      vista.classList.add(dirClass);
+
       document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
+
       if (nombre === "cuadrante") requestAnimationFrame(dibujarConexionesCiclos);
+      if (nombre === "resumen") {
+        renderizarResumen(true);
+        asegurarDatosAnio(vistaAnio);
+      }
+      if (nombre === "cambios") renderizarCambios(true);
     }
 
     function toggleModoRango() {
@@ -1354,6 +1735,7 @@
           if (res.ok) {
             haptico("ok");
             mostrarEstado("ok", `${res.cambiados} guardias actualizadas`);
+            Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
             setTimeout(() => cargarMes(), 650);
           } else {
             ocultarEstado(0);
@@ -1397,9 +1779,10 @@
           if (res.ok) {
             haptico("ok");
             diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
+            cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
             ultimaCambiada = fechaSeleccionada;
             renderizarCalendario();
-            renderizarResumen();
+            renderizarResumen(false);
             mostrarEstado("ok", "Guardado ✓");
             ocultarEstado(650);
           } else {
