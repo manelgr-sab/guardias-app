@@ -126,6 +126,15 @@
         <button class="close-btn" id="btnCloseSheet">✕</button>
       </div>
       <div class="opts" id="optsGrid"></div>
+      <div class="p0-row" id="p0QuickRow" aria-label="Horas P0"></div>
+      <div class="obs-panel" id="obsPanel">
+        <div class="hero-label">Observación · <span id="obsCodigoLbl">CG</span></div>
+        <input class="obs-input" id="obsInput" type="text" maxlength="120" placeholder="Ej. Cambio con Marc" />
+        <div class="obs-row">
+          <button class="rb-btn" id="btnConfirmarObs" style="flex:1;">Guardar con observación</button>
+          <button class="rb-btn cancel" id="btnCancelarObs">Cancelar</button>
+        </div>
+      </div>
       <button class="propose-btn" id="btnProponerCambio">🔁 Proponer cambio / Buscar relevo</button>
       <div id="relevoPanel" style="display:none;">
         <div class="relevo-box" id="relevoTexto">Buscando relevos…</div>
