@@ -387,11 +387,11 @@
     box.innerHTML = ultimosCambiosGlobal.map((c, idx) => {
       const esUltimoActivo = idx === 0 && c.estado !== "ANULADO";
       const nota = c.observaciones || c.nota || i18n.t("manualNote");
-      const anulado = c.estado === "ANULADO" ? ` · ${i18n.t("annulled")}` : "";
+      const anulado = c.estado === "ANULADO" ? ` <span style="color:#f87171;font-weight:600;">· ${i18n.t("annulled")}</span>` : "";
       return `<div class="tl-item${animar ? " stagger-in" : ""}" style="${animar ? `animation-delay:${idx * 75}ms` : ""}">
         <div>
           <div class="tl-date">${c.fecha}</div>
-          <div class="tl-note">${nota}${anulado}</div>
+          <div class="tl-note" style="color:#34d399;">${nota}${anulado}</div>
         </div>
         <div class="tl-right">
           <div class="tl-shift">${c.antes || "·"} → ${c.despues}</div>
