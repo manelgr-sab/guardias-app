@@ -31,7 +31,6 @@
       overflow-x: hidden;
     }
 
-    /* Hero Glassmorphism */
     .hero {
       position: relative;
       overflow: hidden;
@@ -81,7 +80,6 @@
       84%, 100% { transform: translate(-70px, 28px); opacity: 0; }
     }
 
-    /* Micro-mascota multitruco */
     .hero-mascot {
       width: 66px;
       height: 66px;
@@ -187,7 +185,6 @@
       box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
     }
 
-    /* Cabecera mes */
     .header {
       display: flex;
       align-items: center;
@@ -195,11 +192,7 @@
       gap: 8px;
       padding: 4px 2px 10px;
     }
-    .header-center {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .header-center { display: flex; align-items: center; gap: 8px; }
     .nav-btn {
       background: var(--surface-solid);
       color: var(--text);
@@ -225,11 +218,7 @@
     }
     .export-btn:active { transform: scale(0.94); }
 
-    .mes-titulo {
-      font-size: 17px;
-      font-weight: 800;
-      text-transform: capitalize;
-    }
+    .mes-titulo { font-size: 17px; font-weight: 800; text-transform: capitalize; }
 
     .weekdays, .grid {
       display: grid;
@@ -313,10 +302,7 @@
       height: 14px;
       pointer-events: none;
     }
-    .ripple-wave {
-      transform-origin: 7px 7px;
-      animation: rippleExp 2.4s ease-out infinite;
-    }
+    .ripple-wave { transform-origin: 7px 7px; animation: rippleExp 2.4s ease-out infinite; }
     @keyframes rippleExp {
       0% { transform: scale(0.45); opacity: 0.85; }
       100% { transform: scale(1.4); opacity: 0; }
@@ -328,7 +314,6 @@
       50% { transform: scale(1.12); opacity: 1; }
     }
 
-    /* Barra flotante modo rango */
     .range-bar {
       position: fixed;
       left: 12px;
@@ -360,7 +345,6 @@
     }
     .rb-btn.cancel { background: rgba(255,255,255,0.14); color: #fff; }
 
-    /* Tabs con slide direccional */
     .tab-view { display: none; }
     .tab-view.active { display: block; }
     .tab-view.slide-in-right { animation: slideInRight 0.30s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -368,15 +352,8 @@
     @keyframes slideInRight { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
     @keyframes slideInLeft { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
 
-    /* Coreografía SVG pausada */
-    .donut-enter {
-      transform-origin: 60px 60px;
-      animation: donutSpinIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    @keyframes donutSpinIn {
-      from { opacity: 0; transform: rotate(-75deg) scale(0.86); }
-      to { opacity: 1; transform: rotate(0deg) scale(1); }
-    }
+    .donut-enter { transform-origin: 60px 60px; animation: donutSpinIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes donutSpinIn { from { opacity: 0; transform: rotate(-75deg) scale(0.86); } to { opacity: 1; transform: rotate(0deg) scale(1); } }
     .spark-area-enter { animation: fadeSoft 1.05s ease 0.16s both; }
     @keyframes fadeSoft { from { opacity: 0; } to { opacity: 1; } }
     .hm-enter { animation: hmRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
@@ -393,13 +370,7 @@
       padding: 16px;
       margin-bottom: 12px;
     }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .card-stat {
       font-size: 11px;
       font-weight: 800;
@@ -425,30 +396,13 @@
     .heatmap-svg { display: block; min-width: 560px; height: auto; }
     .hm-cell { cursor: pointer; transition: opacity 0.15s ease; }
     .hm-cell:active { opacity: 0.65; }
-    .hm-legend {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-      font-size: 11px;
-      color: var(--muted);
-    }
+    .hm-legend { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
     .hm-leg-items { display: flex; align-items: center; gap: 10px; }
     .hm-leg-item { display: inline-flex; align-items: center; gap: 4px; }
     .hm-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
     .hm-tip { font-size: 11px; font-weight: 700; color: #e2e8f0; min-height: 16px; }
 
-    .tl-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(148,163,184,0.1);
-      font-size: 13px;
-    }
+    .tl-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(148,163,184,0.1); font-size: 13px; }
     .tl-item:last-child { border-bottom: none; }
     .tl-date { font-weight: 700; }
     .tl-note { font-size: 11px; color: var(--muted); }
@@ -467,7 +421,6 @@
     }
     .undo-btn:active { transform: scale(0.94); }
 
-    /* Barra inferior con píldora líquida */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -516,15 +469,7 @@
     .nav-tab.active { color: var(--accent); }
     .nav-tab.active svg { transform: translateY(-1px) scale(1.06); }
 
-    /* Bottom sheet */
-    .sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.62);
-      display: none;
-      align-items: flex-end;
-      z-index: 45;
-    }
+    .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); display: none; align-items: flex-end; z-index: 45; }
     .sheet-backdrop.show { display: flex; }
 
     .sheet {
@@ -535,152 +480,41 @@
       padding: 18px 16px 26px;
       box-shadow: 0 -10px 34px rgba(0,0,0,0.5);
     }
-    .sheet-title {
-      font-size: 16px;
-      font-weight: 800;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .close-btn {
-      background: var(--surface-2);
-      border: none;
-      color: var(--text);
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .opts {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      max-height: 46vh;
-      overflow-y: auto;
-    }
-    .opt-btn {
-      border: 1px solid rgba(255,255,255,0.08);
-      padding: 12px 10px;
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: 13px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .sheet-title { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .close-btn { background: var(--surface-2); border: none; color: var(--text); width: 30px; height: 30px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+    .opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 46vh; overflow-y: auto; }
+    .opt-btn { border: 1px solid rgba(255,255,255,0.08); padding: 12px 10px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
     .opt-btn:active { transform: scale(0.96); }
 
-    .propose-btn {
-      margin-top: 10px;
-      width: 100%;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      background: rgba(56, 189, 248, 0.14);
-      color: #e0f2fe;
-      border-radius: 13px;
-      padding: 12px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .propose-btn { margin-top: 10px; width: 100%; border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.14); color: #e0f2fe; border-radius: 13px; padding: 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
     .propose-btn:active { transform: scale(0.98); }
 
-    .relevo-box {
-      margin-top: 10px;
-      background: rgba(11, 17, 32, 0.72);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 12px;
-      font-size: 12.5px;
-      color: #e2e8f0;
-      white-space: pre-wrap;
-    }
-    .relevo-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    .relevo-box { margin-top: 10px; background: rgba(11, 17, 32, 0.72); border: 1px solid var(--border); border-radius: 13px; padding: 12px; font-size: 12.5px; color: #e2e8f0; white-space: pre-wrap; }
+    .relevo-actions { display: flex; gap: 8px; margin-top: 10px; }
     .relevo-actions .rb-btn { flex: 1; text-align: center; }
 
-    /* Overlay Halo */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 17, 32, 0.80);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      z-index: 60;
-    }
+    .overlay { position: fixed; inset: 0; background: rgba(11, 17, 32, 0.80); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 60; }
     .overlay.show { display: flex; }
 
     .halo-wrap { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
-    .halo-glow {
-      position: absolute;
-      inset: 6px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 70%);
-      animation: haloBreath 1.8s ease-in-out infinite;
-    }
+    .halo-glow { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 70%); animation: haloBreath 1.8s ease-in-out infinite; }
     .halo-glow.ok { background: radial-gradient(circle, rgba(34, 197, 94, 0.36) 0%, rgba(34, 197, 94, 0) 72%); }
-    @keyframes haloBreath {
-      0%, 100% { transform: scale(0.92); opacity: 0.7; }
-      50% { transform: scale(1.16); opacity: 1; }
-    }
+    @keyframes haloBreath { 0%, 100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.16); opacity: 1; } }
 
     .svg-box { width: 108px; height: 108px; position: relative; z-index: 1; }
     .ring-bg { fill: none; stroke: rgba(148,163,184,0.18); stroke-width: 6; }
-    .ring-halo-arc {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 6;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.16s linear, stroke 0.25s ease;
-    }
-    .ring-ok {
-      fill: none;
-      stroke: var(--ok);
-      stroke-width: 6;
-      stroke-dasharray: 264;
-      stroke-dashoffset: 264;
-      animation: draw 0.36s ease forwards;
-    }
-    .check-path {
-      fill: none;
-      stroke: var(--ok);
-      stroke-width: 6.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-dasharray: 64;
-      stroke-dashoffset: 64;
-      animation: draw 0.30s ease 0.14s forwards;
-    }
-    .halo-pct {
-      position: absolute;
-      z-index: 2;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
+    .ring-halo-arc { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.16s linear, stroke 0.25s ease; }
+    .ring-ok { fill: none; stroke: var(--ok); stroke-width: 6; stroke-dasharray: 264; stroke-dashoffset: 264; animation: draw 0.36s ease forwards; }
+    .check-path { fill: none; stroke: var(--ok); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 64; stroke-dashoffset: 64; animation: draw 0.30s ease 0.14s forwards; }
+    .halo-pct { position: absolute; z-index: 2; font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
     .status-text { margin-top: 12px; font-size: 14px; font-weight: 700; color: #e2e8f0; }
     .status-text.glitch-ok { animation: okFlash 0.35s ease; color: #86efac; }
-    @keyframes okFlash {
-      0% { opacity: 0.4; transform: scale(0.95); }
-      50% { opacity: 1; transform: scale(1.04); }
-      100% { transform: scale(1); }
-    }
+    @keyframes okFlash { 0% { opacity: 0.4; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.04); } 100% { transform: scale(1); } }
     @keyframes draw { to { stroke-dashoffset: 0; } }
   </style>
 </head>
 <body>
 
-  <!-- TAB 1: CUADRANTE -->
   <div id="tab-cuadrante" class="tab-view active">
     <div class="hero">
       <div class="hero-scene" id="heroScene"></div>
@@ -710,7 +544,6 @@
     </div>
   </div>
 
-  <!-- TAB 2: RESUMEN -->
   <div id="tab-resumen" class="tab-view">
     <div class="card">
       <div class="hero-label" style="margin-bottom:10px;">Balance del mes</div>
@@ -752,7 +585,6 @@
     </div>
   </div>
 
-  <!-- TAB 3: CAMBIOS -->
   <div id="tab-cambios" class="tab-view">
     <div class="card">
       <div class="hero-label" style="margin-bottom:8px;">Últimos movimientos</div>
@@ -760,7 +592,6 @@
     </div>
   </div>
 
-  <!-- Barra flotante Modo Rango -->
   <div class="range-bar" id="rangeBar">
     <div class="range-bar-txt" id="rangeBarTxt">Toca inicio y fin</div>
     <div class="range-actions" id="rangeActions">
@@ -768,7 +599,6 @@
     </div>
   </div>
 
-  <!-- Navegación inferior -->
   <nav class="bottom-nav">
     <div class="nav-pill" id="navPill"></div>
     <button class="nav-tab active" onclick="cambiarTab('cuadrante', this)">
@@ -797,7 +627,6 @@
     </button>
   </nav>
 
-  <!-- Bottom Sheet edición + Proponer cambio -->
   <div class="sheet-backdrop" id="sheetBackdrop" onclick="cerrarSheet()">
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="sheet-title">
@@ -816,7 +645,6 @@
     </div>
   </div>
 
-  <!-- Overlay Halo -->
   <div class="overlay" id="overlay">
     <div class="halo-wrap">
       <div class="halo-glow" id="haloGlow"></div>
@@ -1446,11 +1274,11 @@
         .then(r => r.json())
         .then((res) => {
           if (res && res.ok) {
-          haptico("ok");
-          Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
-          mostrarEstado("ok", "Cambio revertido");
-          ocultarEstado(550);
-          cargarMes({ silencioso: true });
+            haptico("ok");
+            Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
+            mostrarEstado("ok", "Cambio revertido");
+            ocultarEstado(550);
+            cargarMes({ silencioso: true });
           } else {
             ocultarEstado(0);
             alert((res && res.mensaje) || "Aún no está habilitado 'action=deshacer' en Código.gs.");
@@ -1571,7 +1399,7 @@
             mostrarEstado("ok", `${res.cambiados} guardias actualizadas`);
             ocultarEstado(550);
             cargarMes({ silencioso: true });
-}
+          } else { ocultarEstado(0); alert(res.mensaje); }
         })
         .catch((err) => { ocultarEstado(0); alert("Error: " + err.message); });
     }
@@ -1591,7 +1419,7 @@
         b.style.background = col.bg === "transparent" ? "#243248" : col.bg;
         b.style.color = col.bg === "transparent" ? "#f8fafc" : col.fg;
         b.innerHTML = `<span>${cod === "LIBRE" ? "Libre / Borrar" : tituloLargo(cod)}</span><span style="opacity:0.75;font-size:11px;">${cod}</span>`;
-        b.onclick = () => (cod);
+        b.onclick = () => guardarCambio(cod);
         opts.appendChild(b);
       });
       document.getElementById("sheetBackdrop").classList.add("show");
@@ -1644,42 +1472,43 @@
     }
 
     function guardarCambio(codigo) {
-  if (!fechaSeleccionada) return;
-  cerrarSheet();
-  mostrarEstado("loading", "Sincronizando " + tituloLargo(codigo) + "…");
+      if (!fechaSeleccionada) return;
+      const fechaObj = fechaSeleccionada;
+      cerrarSheet();
+      mostrarEstado("loading", "Sincronizando " + tituloLargo(codigo) + "…");
 
-  const url = `${API_URL}?action=guardar&fecha=${encodeURIComponent(fechaSeleccionada)}&codigo=${encodeURIComponent(codigo)}`;
+      const url = `${API_URL}?action=guardar&fecha=${encodeURIComponent(fechaObj)}&codigo=${encodeURIComponent(codigo)}`;
 
-  fetch(url)
-    .then(async (r) => {
-      const texto = await r.text();
-      try {
-        return JSON.parse(texto);
-      } catch (e) {
-        throw new Error("Respuesta no JSON: " + texto.slice(0, 120));
-      }
-    })
-    .then((res) => {
-      if (res && res.ok) {
-        haptico("ok");
-        diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
-        cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
-        ultimaCambiada = fechaSeleccionada;
-        renderizarCalendario();
-        renderizarResumen(false);
-        mostrarEstado("ok", "Guardado ✓");
-        ocultarEstado(550);
-        cargarMes({ silencioso: true });
-      } else {
-        ocultarEstado(0);
-        alert((res && (res.mensaje || res.error)) || "No se pudo guardar el cambio.");
-      }
-    })
-    .catch((err) => {
-      ocultarEstado(0);
-      alert("Error al guardar: " + err.message);
-    });
-}
+      fetch(url)
+        .then(async (r) => {
+          const texto = await r.text();
+          try {
+            return JSON.parse(texto);
+          } catch (e) {
+            throw new Error("Respuesta no JSON: " + texto.slice(0, 140));
+          }
+        })
+        .then((res) => {
+          if (res && res.ok) {
+            haptico("ok");
+            diasActuales[fechaObj] = { turno: codigo, esCambio: true };
+            cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
+            ultimaCambiada = fechaObj;
+            renderizarCalendario();
+            renderizarResumen(false);
+            mostrarEstado("ok", "Guardado ✓");
+            ocultarEstado(550);
+            cargarMes({ silencioso: true });
+          } else {
+            ocultarEstado(0);
+            alert((res && (res.mensaje || res.error)) || "No se pudo guardar el cambio.");
+          }
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error al guardar: " + err.message);
+        });
+    }
 
     function dibujarRectRedondeado(ctx, x, y, w, h, r) {
       const rad = Math.min(r, w / 2, h / 2);
