@@ -245,15 +245,6 @@
     }
 
     .grid-wrap { position: relative; }
-    .cycle-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      overflow: visible;
-    }
     .grid { position: relative; z-index: 2; }
 
     .day {
@@ -715,7 +706,6 @@
       <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
     </div>
     <div class="grid-wrap" id="gridWrap">
-      <svg class="cycle-svg" id="cycleSvg"></svg>
       <div class="grid" id="grid"></div>
     </div>
   </div>
@@ -1170,34 +1160,6 @@
       sub.textContent = diffMs <= 0 ? "En curso o programada hoy" : (d > 0 ? `En ${d}d ${h}h (${String(horaIni).padStart(2,"0")}:00)` : `En ${h}h (${String(horaIni).padStart(2,"0")}:00)`);
     }
 
-    function dibujarConexionesCiclos() {
-      const svg = document.getElementById("cycleSvg");
-      const wrap = document.getElementById("gridWrap");
-      if (!svg || !wrap) return;
-      const wrapRect = wrap.getBoundingClientRect();
-      if (wrapRect.width === 0 || wrapRect.height === 0) return;
-
-      svg.setAttribute("viewBox", `0 0 ${wrapRect.width} ${wrapRect.height}`);
-      const cells = Array.from(document.querySelectorAll("#grid .day[data-iso]"));
-      const defs = [];
-      const paths = [];
-
-      for (let i = 0; i < cells.length - 1; i++) {
-        const c1 = cells[i], c2 = cells[i + 1];
-        if (!esGuardiaCodigo(c1.dataset.turno) || !esGuardiaCodigo(c2.dataset.turno)) continue;
-        const r1 = c1.getBoundingClientRect(), r2 = c2.getBoundingClientRect();
-        const x1 = r1.left - wrapRect.left + r1.width / 2, y1 = r1.top - wrapRect.top + r1.height / 2;
-        const x2 = r2.left - wrapRect.left + r2.width / 2, y2 = r2.top - wrapRect.top + r2.height / 2;
-        const col1 = resolverColor(c1.dataset.turno).bg, col2 = resolverColor(c2.dataset.turno).bg;
-        const sameRow = Math.abs(y1 - y2) < 10;
-        const d = sameRow ? `M ${x1} ${y1} L ${x2} ${y2}` : `M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}`;
-        const gid = `cg_${i}`;
-        defs.push(`<linearGradient id="${gid}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${col1}"/><stop offset="100%" stop-color="${col2}"/></linearGradient>`);
-        paths.push(`<path d="${d}" fill="none" stroke="url(#${gid})" stroke-width="5" stroke-linecap="round" opacity="0.34" style="filter: drop-shadow(0 0 6px ${col1});"/>`);
-      }
-      svg.innerHTML = `<defs>${defs.join("")}</defs>${paths.join("")}`;
-    }
-
     function renderizarCalendario() {
       document.getElementById("mesTitulo").textContent = mesesNombre[vistaMes - 1] + " " + vistaAnio;
       const grid = document.getElementById("grid");
@@ -1255,7 +1217,6 @@
       }
       ultimaCambiada = null;
       if (modoRango) actualizarBarraRango(hitsRango, minR, maxR);
-      requestAnimationFrame(dibujarConexionesCiclos);
     }
 
     function renderizarResumen(animar = false) {
@@ -1488,10 +1449,10 @@
             haptico("ok");
             Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
             mostrarEstado("ok", "Cambio revertido");
-            setTimeout(() => cargarMes(), 650);
+            setTimeout(() => cargarMes({ silencioso: true }), 550);
           } else {
             ocultarEstado(0);
-            alert((res && res.mensaje) || "Aún no está habilitado 'action=deshacer' en Código.gs (lo añadimos mañana).");
+            alert((res && res.mensaje) || "Aún no está habilitado 'action=deshacer' en Código.gs.");
           }
         })
         .catch(() => {
@@ -1500,9 +1461,10 @@
         });
     }
 
-    function cargarMes() {
-      mostrarEstado("loading", "Cargando cuadrante…");
-      fetch(`${API_URL}?action=mes&anio=${vistaAnio}&mes=${vistaMes}`)
+    function cargarMes(opciones = {}) {
+      const silencioso = !!opciones.silencioso;
+      if (!silencioso) mostrarEstado("loading", "Cargando cuadrante…");
+      return fetch(`${API_URL}?action=mes&anio=${vistaAnio}&mes=${vistaMes}`)
         .then(r => r.json())
         .then((res) => {
           diasActuales = res.dias || {};
@@ -1517,10 +1479,10 @@
           renderizarCalendario();
           renderizarResumen(false);
           renderizarCambios(false);
-          ocultarEstado(140);
+          if (!silencioso) ocultarEstado(140);
         })
         .catch((err) => {
-          ocultarEstado(0);
+          if (!silencioso) ocultarEstado(0);
           alert("Error al cargar: " + err.message);
         });
     }
@@ -1552,7 +1514,6 @@
       document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
 
-      if (nombre === "cuadrante") requestAnimationFrame(dibujarConexionesCiclos);
       if (nombre === "resumen") { renderizarResumen(true); asegurarDatosAnio(vistaAnio); }
       if (nombre === "cambios") renderizarCambios(true);
     }
@@ -1607,7 +1568,7 @@
             haptico("ok");
             Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
             mostrarEstado("ok", `${res.cambiados} guardias actualizadas`);
-            setTimeout(() => cargarMes(), 650);
+            setTimeout(() => cargarMes({ silencioso: true }).then(() => ocultarEstado(140)), 550);
           } else { ocultarEstado(0); alert(res.mensaje); }
         })
         .catch((err) => { ocultarEstado(0); alert("Error: " + err.message); });
@@ -1656,12 +1617,12 @@
             const lista = res.libres.length ? res.libres.join(", ") : "Nadie marcado como libre aún";
             propuestaActualTexto = `${baseMsg}\n• Libres detectados: ${lista}`;
           } else {
-            propuestaActualTexto = `${baseMsg}\n(Consulta multiusuario lista para activar mañana en Código.gs)`;
+            propuestaActualTexto = `${baseMsg}\n(Consulta multiusuario lista para activar en Código.gs)`;
           }
           box.textContent = propuestaActualTexto;
         })
         .catch(() => {
-          propuestaActualTexto = `${baseMsg}\n(Consulta multiusuario lista para activar mañana en Código.gs)`;
+          propuestaActualTexto = `${baseMsg}\n(Consulta multiusuario lista para activar en Código.gs)`;
           box.textContent = propuestaActualTexto;
         });
     }
@@ -1691,86 +1652,126 @@
             diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
             cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
             ultimaCambiada = fechaSeleccionada;
-            renderizarCalendario();
-            renderizarResumen(false);
             mostrarEstado("ok", "Guardado ✓");
-            ocultarEstado(650);
-          } else { ocultarEstado(0); alert(res.mensaje); }
+            cargarMes({ silencioso: true }).then(() => ocultarEstado(500));
+          } else {
+            ocultarEstado(0);
+            alert(res.mensaje);
+          }
         })
-        .catch((err) => { ocultarEstado(0); alert("Error: " + err.message); });
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error: " + err.message);
+        });
     }
 
-    function exportarMesImagen() {
+    function dibujarRectRedondeado(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, rad);
+      } else {
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+    }
+
+    async function exportarMesImagen() {
       haptico("medium");
-      const canvas = document.createElement("canvas");
-      const W = 980, H = 760;
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext("2d");
+      try {
+        const canvas = document.createElement("canvas");
+        const W = 980, H = 760;
+        canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas no disponible");
 
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#172554");
-      grad.addColorStop(0.55, "#0b1120");
-      grad.addColorStop(1, "#070c17");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#172554");
+        grad.addColorStop(0.55, "#0b1120");
+        grad.addColorStop(1, "#070c17");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "800 34px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText(`Cuadrante · ${mesesNombre[vistaMes - 1].toUpperCase()} ${vistaAnio}`, 40, 68);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 34px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(`Cuadrante · ${mesesNombre[vistaMes - 1].toUpperCase()} ${vistaAnio}`, 40, 68);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText("Exportado desde Guardias Mini App", 40, 98);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText("Exportado desde Guardias Mini App", 40, 98);
 
-      const diasSem = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
-      const padX = 40, topY = 132, gap = 10, cellW = (W - padX * 2 - gap * 6) / 7, cellH = 84;
+        const diasSem = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
+        const padX = 40, topY = 132, gap = 10, cellW = (W - padX * 2 - gap * 6) / 7, cellH = 84;
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "700 15px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      diasSem.forEach((d, i) => ctx.fillText(d, padX + i * (cellW + gap) + cellW / 2, topY));
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 15px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        diasSem.forEach((d, i) => ctx.fillText(d, padX + i * (cellW + gap) + cellW / 2, topY));
 
-      const primerDia = new Date(vistaAnio, vistaMes - 1, 1);
-      const offsetLunes = (primerDia.getDay() + 6) % 7;
-      const totalDias = new Date(vistaAnio, vistaMes, 0).getDate();
+        const primerDia = new Date(vistaAnio, vistaMes - 1, 1);
+        const offsetLunes = (primerDia.getDay() + 6) % 7;
+        const totalDias = new Date(vistaAnio, vistaMes, 0).getDate();
 
-      for (let d = 1; d <= totalDias; d++) {
-        const idx = offsetLunes + d - 1;
-        const colIdx = idx % 7, rowIdx = Math.floor(idx / 7);
-        const x = padX + colIdx * (cellW + gap);
-        const y = topY + 18 + rowIdx * (cellH + gap);
-        const iso = `${vistaAnio}-${String(vistaMes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const info = diasActuales[iso] || { turno: "LIBRE" };
-        const col = resolverColor(info.turno);
+        for (let d = 1; d <= totalDias; d++) {
+          const idx = offsetLunes + d - 1;
+          const colIdx = idx % 7, rowIdx = Math.floor(idx / 7);
+          const x = padX + colIdx * (cellW + gap);
+          const y = topY + 18 + rowIdx * (cellH + gap);
+          const iso = `${vistaAnio}-${String(vistaMes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const info = diasActuales[iso] || { turno: "LIBRE" };
+          const col = resolverColor(info.turno);
 
-        ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
-        ctx.beginPath();
-        ctx.roundRect(x, y, cellW, cellH, 14);
-        ctx.fill();
-
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "700 16px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText(String(d), x + 12, y + 26);
-
-        if (info.turno && info.turno !== "LIBRE") {
-          ctx.fillStyle = col.bg === "transparent" ? "#334155" : col.bg;
-          ctx.beginPath();
-          ctx.roundRect(x + 10, y + 40, cellW - 20, 32, 8);
+          ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+          dibujarRectRedondeado(ctx, x, y, cellW, cellH, 14);
           ctx.fill();
 
-          ctx.fillStyle = col.fg;
-          ctx.font = "800 13px -apple-system, BlinkMacSystemFont, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(textoBadge(info.turno), x + cellW / 2, y + 61);
-        }
-      }
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "700 16px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(String(d), x + 12, y + 26);
 
-      const dataUrl = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.download = `cuadrante-${vistaAnio}-${String(vistaMes).padStart(2, "0")}.png`;
-      link.href = dataUrl;
-      link.click();
+          if (info.turno && info.turno !== "LIBRE") {
+            ctx.fillStyle = col.bg === "transparent" ? "#334155" : col.bg;
+            dibujarRectRedondeado(ctx, x + 10, y + 40, cellW - 20, 32, 8);
+            ctx.fill();
+
+            ctx.fillStyle = col.fg;
+            ctx.font = "800 13px -apple-system, BlinkMacSystemFont, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(textoBadge(info.turno), x + cellW / 2, y + 61);
+          }
+        }
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("No se pudo generar la imagen");
+
+        const fileName = `cuadrante-${vistaAnio}-${String(vistaMes).padStart(2, "0")}.png`;
+        const file = new File([blob], fileName, { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `Cuadrante ${mesesNombre[vistaMes - 1]} ${vistaAnio}`
+          });
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = fileName;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (err) {
+        console.error("exportarMesImagen:", err);
+        alert("No se pudo exportar el PNG en este visor.");
+      }
     }
 
     let touchX = 0;
@@ -1780,8 +1781,6 @@
       const dx = e.changedTouches[0].screenX - touchX;
       if (Math.abs(dx) > 65) cambiarMes(dx < 0 ? 1 : -1);
     }, { passive: true });
-
-    window.addEventListener("resize", () => requestAnimationFrame(dibujarConexionesCiclos));
 
     renderizarMascota("LIBRE", 0.25);
     renderizarEscena("LIBRE");
