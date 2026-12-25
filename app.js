@@ -773,3 +773,81 @@
   mascotUI.renderizarEscena("LIBRE");
   cargarMes();
 })();
+(function initMascotLab() {
+  const btnOpen = document.getElementById("btnMascotLab");
+  const btnClose = document.getElementById("btnCloseMascotLab");
+  const panel = document.getElementById("mascotLabPanel");
+  const rowMascotas = document.getElementById("labMascotasRow");
+  const rowEmociones = document.getElementById("labEmocionesRow");
+  if (!btnOpen || !panel || !window.MascotUI) return;
+
+  const NOMBRES_MASCOTA = {
+    bot: "🤖 Bot",
+    doctor_muerte: "☠️ Dr. Muerte",
+    luci: "😈 Luci",
+    angelito: "😇 Angelito"
+  };
+
+  const NOMBRES_EMOCION = {
+    auto: "✨ Auto",
+    feliz: "😊 Feliz",
+    risueno: "😁 Risueño",
+    contrariado: "😠 Contrariado",
+    trabajando: "🛠️ Trabajando",
+    buscando: "🔍 Buscando",
+    asustado: "😱 Asustado",
+    suspicaz: "🤨 Suspícaz",
+    hiper: "🤩 Híper",
+    bailando: "💃 Bailando"
+  };
+
+  function estiloChip(activo) {
+    return `border-radius:999px;padding:5px 10px;font-size:11px;font-weight:600;border:1px solid ${
+      activo ? "#38bdf8" : "rgba(148,163,184,0.28)"
+    };background:${activo ? "rgba(56,189,248,0.2)" : "#1e293b"};color:${
+      activo ? "#e0f2fe" : "#cbd5e1"
+    };`;
+  }
+
+  function refrescarHeroActual() {
+    const estado = document.getElementById("heroMascot")?.dataset?.estado || "DIA";
+    MascotUI.renderizarMascota(estado, 0.72);
+  }
+
+  function pintarChips() {
+    const mAct = MascotUI.getMascota();
+    const eAct = MascotUI.getEmocion() || "auto";
+
+    rowMascotas.innerHTML = MascotUI.listarMascotas().map((id) =>
+      `<button type="button" data-m="${id}" style="${estiloChip(mAct === id)}">${NOMBRES_MASCOTA[id] || id}</button>`
+    ).join("");
+
+    const listaEmo = ["auto", ...MascotUI.listarEmociones()];
+    rowEmociones.innerHTML = listaEmo.map((em) =>
+      `<button type="button" data-e="${em}" style="${estiloChip(eAct === em)}">${NOMBRES_EMOCION[em] || em}</button>`
+    ).join("");
+
+    rowMascotas.querySelectorAll("[data-m]").forEach((b) => {
+      b.onclick = () => {
+        MascotUI.setMascota(b.dataset.m);
+        refrescarHeroActual();
+        pintarChips();
+      };
+    });
+
+    rowEmociones.querySelectorAll("[data-e]").forEach((b) => {
+      b.onclick = () => {
+        MascotUI.setEmocion(b.dataset.e);
+        refrescarHeroActual();
+        pintarChips();
+      };
+    });
+  }
+
+  btnOpen.onclick = () => {
+    const visible = panel.style.display === "block";
+    panel.style.display = visible ? "none" : "block";
+    if (!visible) pintarChips();
+  };
+  if (btnClose) btnClose.onclick = () => { panel.style.display = "none"; };
+})();
