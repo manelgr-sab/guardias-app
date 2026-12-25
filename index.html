@@ -634,4 +634,453 @@
         const hex = raw.startsWith("#") ? raw : (GOOGLE_CAL_COLORS[raw] || "");
         if (hex) {
           const claro = (hex === "#f6bf26" || hex === "#f7fcc4");
-          return
+          return { bg: hex, fg: claro ? "#1e293b" : "#ffffff" };
+        }
+      }
+      if (codigo === "GL") return { bg: "#eab308", fg: "#1e293b" };
+      if (codigo === "V" || codigo === "PV" || codigo === "AV") return { bg: "#10b981", fg: "#052e16" };
+      if (codigo.startsWith("N")) return { bg: "#3f51b5", fg: "#ffffff" };
+      return { bg: "#f4511e", fg: "#ffffff" };
+    }
+
+    function tituloLargo(codigo) {
+      if (!codigo || codigo === "LIBRE") return "·";
+      const cfg = configTurnos[codigo];
+      return (cfg && cfg.titulo) ? cfg.titulo : codigo;
+    }
+
+    function textoBadge(codigo) {
+      const t = tituloLargo(codigo);
+      if (t === "·") return "·";
+      if (t.toUpperCase().startsWith("DESC")) return "DESC";
+      return t.length > 6 ? t.slice(0, 5) : t;
+    }
+
+    function iconoSvg(codigo, colorHex) {
+      const c = colorHex || "#38bdf8";
+      if (!codigo || codigo === "LIBRE") return "";
+      const t = (tituloLargo(codigo) + " " + codigo).toUpperCase();
+      if (t.includes("DIA") || codigo === "D" || codigo === "M") {
+        return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
+      }
+      if (t.includes("NIT") || codigo.startsWith("N")) {
+        return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="${c}"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
+      }
+      if (codigo === "V" || codigo === "PV" || codigo === "AV") {
+        return `<svg class="mini-ico" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>`;
+      }
+      return "";
+    }
+
+    function renderizarMascota(estado) {
+      const box = document.getElementById("heroMascot");
+      let helmet = "#f4511e", visor = "#38bdf8", glow = "rgba(56,189,248,0.22)", extra = "", eyes = "";
+
+      if (estado === "GUARDIA") {
+        helmet = "#ef4444"; visor = "#fde047"; glow = "rgba(239,68,68,0.38)";
+        extra = `<circle class="mascot-beacon" cx="32" cy="8" r="4" fill="#fca5a5"/>`;
+        eyes = `<circle cx="25" cy="34" r="2.6" fill="#0f172a"/><circle cx="39" cy="34" r="2.6" fill="#0f172a"/><path d="M27 42 Q32 45 37 42" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (estado === "NIT") {
+        helmet = "#3f51b5"; visor = "#93c5fd"; glow = "rgba(63,81,181,0.34)";
+        extra = `<text class="mascot-zzz" x="45" y="16" font-size="9" font-weight="800" fill="#93c5fd">Z</text>`;
+        eyes = `<path d="M21 34 Q25 31 29 34" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><path d="M35 34 Q39 31 43 34" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><path d="M29 42 Q32 43.5 35 42" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+      } else if (estado === "DESC") {
+        helmet = "#10b981"; visor = "#a7f3d0"; glow = "rgba(16,185,129,0.32)";
+        eyes = `<rect x="19" y="30" width="11" height="7" rx="2.5" fill="#0f172a"/><rect x="34" y="30" width="11" height="7" rx="2.5" fill="#0f172a"/><line x1="30" y1="33" x2="34" y2="33" stroke="#0f172a" stroke-width="2"/><path d="M26 42 Q32 47 38 42" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (estado === "DIA") {
+        helmet = "#f4511e"; visor = "#fed7aa"; glow = "rgba(244,81,30,0.30)";
+        eyes = `<g class="mascot-blink"><circle cx="25" cy="34" r="2.6" fill="#0f172a"/><circle cx="39" cy="34" r="2.6" fill="#0f172a"/></g><path d="M27 42 Q32 46 37 42" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else {
+        helmet = "#38bdf8"; visor = "#bae6fd"; glow = "rgba(56,189,248,0.22)";
+        eyes = `<g class="mascot-blink"><circle cx="25" cy="34" r="2.5" fill="#0f172a"/><circle cx="39" cy="34" r="2.5" fill="#0f172a"/></g><path d="M28 42 Q32 44.5 36 42" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+      }
+
+      box.style.boxShadow = `0 0 18px ${glow}, inset 0 0 12px ${glow}`;
+      box.innerHTML = `<svg viewBox="0 0 64 64">
+        <g class="mascot-float">
+          ${extra}
+          <rect x="14" y="24" width="36" height="27" rx="13" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+          <path d="M12 27 C12 12 52 12 52 27 L56 29 L8 29 Z" fill="${helmet}" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
+          <rect x="27" y="13" width="10" height="12" rx="3" fill="${visor}" opacity="0.9"/>
+          ${eyes}
+        </g>
+      </svg>`;
+    }
+
+    function tocarMascota() {
+      haptico("medium");
+      const box = document.getElementById("heroMascot");
+      box.classList.remove("hop");
+      void box.offsetWidth;
+      box.classList.add("hop");
+    }
+
+    function mostrarEstado(modo, texto) {
+      const ov = document.getElementById("overlay");
+      const svg = document.getElementById("statusSvg");
+      document.getElementById("statusText").textContent = texto || "";
+      if (modo === "loading") {
+        svg.innerHTML = '<circle class="ring-bg" cx="50" cy="50" r="36"></circle><circle class="ring-spin" cx="50" cy="50" r="36"></circle>';
+      } else {
+        svg.innerHTML = '<circle class="ring-ok" cx="50" cy="50" r="36"></circle><path class="check-path" d="M32 51 L45 64 L69 38"></path>';
+      }
+      ov.classList.add("show");
+    }
+
+    function ocultarEstado(delayMs = 0) {
+      setTimeout(() => document.getElementById("overlay").classList.remove("show"), delayMs);
+    }
+
+    function renderizarHero() {
+      const lbl = document.getElementById("heroLabel");
+      const ttl = document.getElementById("heroTitle");
+      const sub = document.getElementById("heroSub");
+
+      if (!proximasGlobal || proximasGlobal.length === 0) {
+        renderizarMascota("LIBRE");
+        lbl.textContent = "Estado";
+        ttl.textContent = "Sin guardias próximas";
+        ttl.style.color = "#f8fafc";
+        sub.textContent = "Desliza o pulsa › para ver 2027";
+        return;
+      }
+
+      const prox = proximasGlobal[0];
+      const cfg = configTurnos[prox.turno] || {};
+      const col = resolverColor(prox.turno);
+      const p = prox.fechaIso.split("-");
+      const horaIni = cfg.todoElDia ? 0 : (cfg.hInicio || 7);
+      const fechaTarget = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), horaIni, 0, 0);
+      const diffMs = fechaTarget - new Date();
+      const diffH = Math.max(0, Math.floor(diffMs / 3600000));
+      const d = Math.floor(diffH / 24);
+      const h = diffH % 24;
+
+      const txtFecha = p[2] + "/" + p[1];
+      const titulo = tituloLargo(prox.turno);
+      const tu = (titulo + " " + prox.turno).toUpperCase();
+
+      let estadoMascota = "DIA";
+      if (diffMs <= 0) estadoMascota = "GUARDIA";
+      else if (tu.includes("DESC") || prox.turno === "V" || prox.turno === "PV" || prox.turno === "AV") estadoMascota = "DESC";
+      else if (tu.includes("NIT") || prox.turno.startsWith("N")) estadoMascota = "NIT";
+
+      renderizarMascota(estadoMascota);
+
+      lbl.textContent = diffMs <= 0 ? "Hoy" : "Próxima guardia · " + txtFecha;
+      ttl.textContent = titulo;
+      ttl.style.color = col.bg === "transparent" ? "#f8fafc" : col.bg;
+      sub.textContent = diffMs <= 0 ? "En curso o programada hoy" : (d > 0 ? `En ${d}d ${h}h (${String(horaIni).padStart(2,"0")}:00)` : `En ${h}h (${String(horaIni).padStart(2,"0")}:00)`);
+    }
+
+    function renderizarCalendario() {
+      document.getElementById("mesTitulo").textContent = mesesNombre[vistaMes - 1] + " " + vistaAnio;
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      const primerDia = new Date(vistaAnio, vistaMes - 1, 1);
+      const offsetLunes = (primerDia.getDay() + 6) % 7;
+      const totalDias = new Date(vistaAnio, vistaMes, 0).getDate();
+
+      for (let i = 0; i < offsetLunes; i++) {
+        const empty = document.createElement("div");
+        empty.className = "day empty";
+        grid.appendChild(empty);
+      }
+
+      const hoyIso = hoy.getFullYear() + "-" + String(hoy.getMonth()+1).padStart(2,"0") + "-" + String(hoy.getDate()).padStart(2,"0");
+
+      let hitsRango = 0;
+      const minR = rangoIni && rangoFin ? (rangoIni < rangoFin ? rangoIni : rangoFin) : rangoIni;
+      const maxR = rangoIni && rangoFin ? (rangoIni < rangoFin ? rangoFin : rangoIni) : rangoIni;
+
+      for (let d = 1; d <= totalDias; d++) {
+        const iso = vistaAnio + "-" + String(vistaMes).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+        const info = diasActuales[iso] || { turno: "LIBRE", esCambio: false };
+        const col = resolverColor(info.turno);
+
+        const cell = document.createElement("div");
+        let cls = "day";
+        if (iso === hoyIso) cls += " today";
+        if (iso === ultimaCambiada) cls += " flash";
+
+        if (modoRango && minR && maxR && iso >= minR && iso <= maxR) {
+          if (!NO_VACACIONES.has(info.turno)) {
+            cls += " in-range-hit";
+            hitsRango++;
+          } else {
+            cls += " in-range-skip";
+          }
+        }
+
+        cell.className = cls;
+        cell.onclick = () => tocarDia(iso, d, info.turno);
+
+        const num = document.createElement("div");
+        num.className = "day-num";
+        num.innerHTML = `<span>${d}</span>${iconoSvg(info.turno, col.bg)}`;
+
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = textoBadge(info.turno);
+        badge.style.background = col.bg;
+        badge.style.color = col.fg;
+
+        cell.appendChild(num);
+        cell.appendChild(badge);
+        if (info.esCambio) {
+          const dot = document.createElement("div");
+          dot.className = "dot-cambio";
+          cell.appendChild(dot);
+        }
+        grid.appendChild(cell);
+      }
+      ultimaCambiada = null;
+
+      if (modoRango) actualizarBarraRango(hitsRango, minR, maxR);
+    }
+
+    function renderizarResumen() {
+      document.getElementById("resumenMesTitulo").textContent = mesesNombre[vistaMes - 1] + " " + vistaAnio;
+      const conteo = {};
+      let total = 0;
+      Object.values(diasActuales).forEach((d) => {
+        if (!d.turno || d.turno === "LIBRE") return;
+        conteo[d.turno] = (conteo[d.turno] || 0) + 1;
+        total++;
+      });
+
+      const svg = document.getElementById("donutSvg");
+      const leg = document.getElementById("resumenLegend");
+      svg.innerHTML = "";
+      leg.innerHTML = "";
+
+      if (total === 0) {
+        svg.innerHTML = '<circle cx="60" cy="60" r="44" fill="none" stroke="#334155" stroke-width="14"/><text x="60" y="65" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="700">0</text>';
+        leg.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Sin eventos este mes.</div>';
+        return;
+      }
+
+      const r = 44;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      Object.keys(conteo).sort((a,b) => conteo[b] - conteo[a]).forEach((k) => {
+        const val = conteo[k];
+        const frac = val / total;
+        const col = resolverColor(k).bg;
+        const dash = frac * circ;
+
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", "60");
+        c.setAttribute("cy", "60");
+        c.setAttribute("r", r);
+        c.setAttribute("fill", "none");
+        c.setAttribute("stroke", col);
+        c.setAttribute("stroke-width", "14");
+        c.setAttribute("stroke-dasharray", `${dash} ${circ - dash}`);
+        c.setAttribute("stroke-dashoffset", -offset);
+        c.setAttribute("transform", "rotate(-90 60 60)");
+        svg.appendChild(c);
+        offset += dash;
+
+        leg.innerHTML += `<div class="legend-item">
+          <div class="legend-left"><span class="swatch" style="background:${col}"></span><span>${tituloLargo(k)}</span></div>
+          <strong>${val}</strong>
+        </div>`;
+      });
+
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", "60");
+      txt.setAttribute("y", "66");
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", "#f8fafc");
+      txt.setAttribute("font-size", "22");
+      txt.setAttribute("font-weight", "800");
+      txt.textContent = total;
+      svg.appendChild(txt);
+    }
+
+    function renderizarCambios() {
+      const box = document.getElementById("cambiosList");
+      if (!ultimosCambiosGlobal || ultimosCambiosGlobal.length === 0) {
+        box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">No hay cambios registrados.</div>';
+        return;
+      }
+      box.innerHTML = ultimosCambiosGlobal.map((c) => `
+        <div class="tl-item">
+          <div>
+            <div class="tl-date">${c.fecha}</div>
+            <div class="tl-note">${c.nota || "Manual"}</div>
+          </div>
+          <div class="tl-shift">${c.antes || "·"} → ${c.despues}</div>
+        </div>
+      `).join("");
+    }
+
+    function cargarMes() {
+      mostrarEstado("loading", "Cargando cuadrante…");
+      fetch(`${API_URL}?action=mes&anio=${vistaAnio}&mes=${vistaMes}`)
+        .then(r => r.json())
+        .then((res) => {
+          diasActuales = res.dias || {};
+          configTurnos = res.configTurnos || {};
+          proximasGlobal = res.proximas || [];
+          ultimosCambiosGlobal = res.ultimosCambios || [];
+          if (res.codigosDisponibles && res.codigosDisponibles.length > 0) {
+            codigosLista = Array.from(new Set([...res.codigosDisponibles, "LIBRE"]));
+          }
+          renderizarHero();
+          renderizarCalendario();
+          renderizarResumen();
+          renderizarCambios();
+          ocultarEstado(0);
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error al cargar: " + err.message);
+        });
+    }
+
+    function cambiarMes(delta) {
+      haptico("light");
+      vistaMes += delta;
+      if (vistaMes < 1) { vistaMes = 12; vistaAnio--; }
+      if (vistaMes > 12) { vistaMes = 1; vistaAnio++; }
+      cargarMes();
+    }
+
+    function cambiarTab(nombre, btn) {
+      haptico("light");
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("tab-" + nombre).classList.add("active");
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function toggleModoRango() {
+      haptico("medium");
+      modoRango = !modoRango;
+      rangoIni = null;
+      rangoFin = null;
+      document.getElementById("btnRangeMode").classList.toggle("active", modoRango);
+      document.getElementById("rangeBar").classList.toggle("show", modoRango);
+      actualizarBarraRango(0, null, null);
+      renderizarCalendario();
+    }
+
+    function actualizarBarraRango(hits, minR, maxR) {
+      const txt = document.getElementById("rangeBarTxt");
+      const act = document.getElementById("rangeActions");
+      if (!minR) {
+        txt.textContent = "Toca el primer día";
+        act.innerHTML = `<button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`;
+      } else if (minR === maxR) {
+        txt.textContent = "Ahora toca el último día";
+        act.innerHTML = `<button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`;
+      } else {
+        txt.textContent = `${hits} guardias sustituibles`;
+        act.innerHTML = hits > 0
+          ? `<button class="rb-btn" onclick="aplicarRango('V')">V</button><button class="rb-btn" onclick="aplicarRango('PV')">PV</button><button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`
+          : `<button class="rb-btn cancel" onclick="toggleModoRango()">✕</button>`;
+      }
+    }
+
+    function tocarDia(iso, dia, turnoActual) {
+      haptico("light");
+      if (modoRango) {
+        if (!rangoIni || (rangoIni && rangoFin && rangoIni !== rangoFin)) {
+          rangoIni = iso;
+          rangoFin = iso;
+        } else {
+          rangoFin = iso;
+        }
+        renderizarCalendario();
+        return;
+      }
+      abrirSheet(iso, dia, turnoActual);
+    }
+
+    function aplicarRango(codigo) {
+      const ini = rangoIni < rangoFin ? rangoIni : rangoFin;
+      const fin = rangoIni < rangoFin ? rangoFin : rangoIni;
+      toggleModoRango();
+      mostrarEstado("loading", `Aplicando ${codigo} al rango…`);
+      fetch(`${API_URL}?action=rango&inicio=${ini}&fin=${fin}&codigo=${encodeURIComponent(codigo)}`)
+        .then(r => r.json())
+        .then((res) => {
+          if (res.ok) {
+            haptico("ok");
+            mostrarEstado("ok", `${res.cambiados} guardias actualizadas`);
+            setTimeout(() => cargarMes(), 650);
+          } else {
+            ocultarEstado(0);
+            alert(res.mensaje);
+          }
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error: " + err.message);
+        });
+    }
+
+    function abrirSheet(iso, dia, turnoActual) {
+      fechaSeleccionada = iso;
+      document.getElementById("sheetFecha").textContent = `${dia} de ${mesesNombre[vistaMes - 1]} (${tituloLargo(turnoActual)})`;
+      const opts = document.getElementById("optsGrid");
+      opts.innerHTML = "";
+      codigosLista.forEach((cod) => {
+        const col = resolverColor(cod);
+        const b = document.createElement("button");
+        b.className = "opt-btn";
+        b.style.background = col.bg === "transparent" ? "#243248" : col.bg;
+        b.style.color = col.bg === "transparent" ? "#f8fafc" : col.fg;
+        b.innerHTML = `<span>${cod === "LIBRE" ? "Libre / Borrar" : tituloLargo(cod)}</span><span style="opacity:0.75;font-size:11px;">${cod}</span>`;
+        b.onclick = () => guardarCambio(cod);
+        opts.appendChild(b);
+      });
+      document.getElementById("sheetBackdrop").classList.add("show");
+    }
+
+    function cerrarSheet() {
+      document.getElementById("sheetBackdrop").classList.remove("show");
+    }
+
+    function guardarCambio(codigo) {
+      cerrarSheet();
+      mostrarEstado("loading", "Sincronizando " + tituloLargo(codigo) + "…");
+      fetch(`${API_URL}?action=guardar&fecha=${fechaSeleccionada}&codigo=${encodeURIComponent(codigo)}`)
+        .then(r => r.json())
+        .then((res) => {
+          if (res.ok) {
+            haptico("ok");
+            diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
+            ultimaCambiada = fechaSeleccionada;
+            renderizarCalendario();
+            renderizarResumen();
+            mostrarEstado("ok", "Guardado ✓");
+            ocultarEstado(600);
+          } else {
+            ocultarEstado(0);
+            alert(res.mensaje);
+          }
+        })
+        .catch((err) => {
+          ocultarEstado(0);
+          alert("Error: " + err.message);
+        });
+    }
+
+    let touchX = 0;
+    const tabCuad = document.getElementById("tab-cuadrante");
+    tabCuad.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+    tabCuad.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 65) cambiarMes(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    renderizarMascota("LIBRE");
+    cargarMes();
+  </script>
+</body>
+</html>
