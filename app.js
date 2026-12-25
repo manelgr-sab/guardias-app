@@ -36,6 +36,8 @@
   };
 
   const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG"]);
+  const CODIGOS_GUARDIA = new Set(["DC", "DN"]);
+  const CODIGOS_NO_GUARDIA = new Set(["CG", "LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0"]);
   const CODIGOS_CON_OBS = new Set(["CG", "DC", "NC"]);
   const HORAS_P0_RAPIDAS = [0, 2, 4, 6, 12];
   const TAB_INDEX = { cuadrante: 0, resumen: 1, cambios: 2 };
@@ -46,7 +48,7 @@
   let vistaMes = hoy.getMonth() + 1;
   let diasActuales = {};
   let configTurnos = {};
-  let codigosLista = ["D", "N", "V", "PV", "AV", "P0", "GL", "LIBRE"];
+  let codigosLista = ["DC", "DN", "CG", "V", "PV", "AV", "P0", "GL", "LIBRE"];
   let proximasGlobal = [];
   let ultimosCambiosGlobal = [];
   let fechaSeleccionada = null;
@@ -66,9 +68,14 @@
   let pctTimer = null;
   let pctVal = 0;
 
+  function normalizarCodigo(cod) {
+    return String(cod || "").trim().toUpperCase();
+  }
+
   function resolverColor(codigo) {
-    if (!codigo || codigo === "LIBRE") return { bg: "transparent", fg: "#64748b" };
-    const cfg = configTurnos[codigo];
+    const cod = normalizarCodigo(codigo);
+    if (!cod || cod === "LIBRE") return { bg: "transparent", fg: "#64748b" };
+    const cfg = configTurnos[cod] || configTurnos[codigo];
     if (cfg && cfg.color) {
       const raw = String(cfg.color).toUpperCase().trim();
       const hex = raw.startsWith("#") ? raw : (GOOGLE_CAL_COLORS[raw] || "");
@@ -77,16 +84,18 @@
         return { bg: hex, fg: claro ? "#1e293b" : "#ffffff" };
       }
     }
-    if (codigo === "GL") return { bg: "#eab308", fg: "#1e293b" };
-    if (codigo === "V" || codigo === "PV" || codigo === "AV") return { bg: "#10b981", fg: "#052e16" };
-    if (codigo.startsWith("N")) return { bg: "#3f51b5", fg: "#ffffff" };
+    if (cod === "CG") return { bg: "#0ea5e9", fg: "#082f49" };
+    if (cod === "GL") return { bg: "#eab308", fg: "#1e293b" };
+    if (cod === "V" || cod === "PV" || cod === "AV") return { bg: "#10b981", fg: "#052e16" };
+    if (cod === "DN" || cod.startsWith("N")) return { bg: "#3f51b5", fg: "#ffffff" };
     return { bg: "#f4511e", fg: "#ffffff" };
   }
 
   function tituloLargo(codigo) {
-    if (!codigo || codigo === "LIBRE") return "·";
-    const cfg = configTurnos[codigo];
-    return (cfg && cfg.titulo) ? cfg.titulo : codigo;
+    const cod = normalizarCodigo(codigo);
+    if (!cod || cod === "LIBRE") return "·";
+    const cfg = configTurnos[cod] || configTurnos[codigo];
+    return (cfg && cfg.titulo) ? cfg.titulo : cod;
   }
 
   function textoBadge(codigo) {
@@ -97,28 +106,32 @@
   }
 
   function esGuardiaCodigo(cod) {
-    if (!cod || cod === "LIBRE") return false;
-    const t = (tituloLargo(cod) + " " + cod).toUpperCase();
-    return t.includes("DIA") || t.includes("NIT") || cod === "D" || cod === "M" || cod.startsWith("N");
+    const c = normalizarCodigo(cod);
+    if (CODIGOS_NO_GUARDIA.has(c)) return false;
+    if (CODIGOS_GUARDIA.has(c)) return true;
+    const t = normalizarCodigo(tituloLargo(c));
+    if (t.includes("CANVI") || t.includes("CAMBIO") || t.includes("DESC")) return false;
+    return c === "D" || c === "M" || c.startsWith("N");
   }
 
   function esDescVacCodigo(cod) {
-    if (!cod || cod === "LIBRE") return false;
-    const t = (tituloLargo(cod) + " " + cod).toUpperCase();
-    return t.includes("DESC") || cod === "V" || cod === "PV" || cod === "AV";
+    const c = normalizarCodigo(cod);
+    if (!c || c === "LIBRE" || c === "CG") return false;
+    const t = normalizarCodigo(tituloLargo(c));
+    return t.includes("DESC") || c === "V" || c === "PV" || c === "AV";
   }
 
   function iconoSvg(codigo, colorHex) {
     const c = colorHex || "#38bdf8";
-    if (!codigo || codigo === "LIBRE") return "";
-    const t = (tituloLargo(codigo) + " " + codigo).toUpperCase();
-    if (t.includes("DIA") || codigo === "D" || codigo === "M") {
-      return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
-    }
-    if (t.includes("NIT") || codigo.startsWith("N")) {
+    const cod = normalizarCodigo(codigo);
+    if (!cod || cod === "LIBRE" || cod === "CG") return "";
+    if (cod === "DN" || cod.startsWith("N")) {
       return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="${c}"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
     }
-    if (codigo === "V" || codigo === "PV" || codigo === "AV") {
+    if (cod === "DC" || cod === "D" || cod === "M") {
+      return `<svg class="mini-ico pulse-slow" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
+    }
+    if (cod === "V" || cod === "PV" || cod === "AV") {
       return `<svg class="mini-ico" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>`;
     }
     return "";
@@ -214,7 +227,8 @@
     const ttl = document.getElementById("heroTitle");
     const sub = document.getElementById("heroSub");
 
-    if (!proximasGlobal || proximasGlobal.length === 0) {
+    const listaGuardias = (proximasGlobal || []).filter((p) => esGuardiaCodigo(p && p.turno));
+    if (listaGuardias.length === 0) {
       mascotUI.renderizarMascota("LIBRE", 0.25);
       mascotUI.renderizarEscena("LIBRE");
       lbl.textContent = i18n.t("stateLabel");
@@ -224,9 +238,10 @@
       return;
     }
 
-    const prox = proximasGlobal[0];
-    const cfg = configTurnos[prox.turno] || {};
-    const col = resolverColor(prox.turno);
+    const prox = listaGuardias[0];
+    const cod = normalizarCodigo(prox.turno);
+    const cfg = configTurnos[cod] || configTurnos[prox.turno] || {};
+    const col = resolverColor(cod);
     const p = prox.fechaIso.split("-");
     const horaIni = cfg.todoElDia ? 0 : (cfg.hInicio || 7);
     const fechaTarget = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10), horaIni, 0, 0);
@@ -237,8 +252,8 @@
     const h = diffH % 24;
 
     const txtFecha = p[2] + "/" + p[1];
-    const titulo = tituloLargo(prox.turno);
-    const tu = (titulo + " " + prox.turno).toUpperCase();
+    const titulo = tituloLargo(cod);
+    const tu = (titulo + " " + cod).toUpperCase();
 
     let progreso = 0.72;
     if (diffMs <= 0) {
@@ -250,8 +265,8 @@
 
     let estadoMascota = "DIA";
     if (diffMs <= 0) estadoMascota = "GUARDIA";
-    else if (tu.includes("DESC") || prox.turno === "V" || prox.turno === "PV" || prox.turno === "AV") estadoMascota = "DESC";
-    else if (tu.includes("NIT") || prox.turno.startsWith("N")) estadoMascota = "NIT";
+    else if (tu.includes("DESC") || cod === "V" || cod === "PV" || cod === "AV") estadoMascota = "DESC";
+    else if (cod === "DN" || tu.includes("NIT") || cod.startsWith("N")) estadoMascota = "NIT";
 
     mascotUI.renderizarMascota(estadoMascota, progreso);
     mascotUI.renderizarEscena(estadoMascota);
@@ -295,7 +310,7 @@
       if (iso === hoyIso) cls += " today";
       if (iso === ultimaCambiada) cls += " flash";
       if (modoRango && minR && maxR && iso >= minR && iso <= maxR) {
-        if (!NO_VACACIONES.has(info.turno)) { cls += " in-range-hit"; hitsRango++; }
+        if (!NO_VACACIONES.has(normalizarCodigo(info.turno))) { cls += " in-range-hit"; hitsRango++; }
         else { cls += " in-range-skip"; }
       }
       cell.className = cls;
@@ -635,20 +650,21 @@
   }
 
   function prepararGuardadoTurno(codigo) {
-    if (CODIGOS_CON_OBS.has(codigo)) {
-      codigoPendienteObs = codigo;
+    const cod = normalizarCodigo(codigo);
+    if (CODIGOS_CON_OBS.has(cod)) {
+      codigoPendienteObs = cod;
       const panel = document.getElementById("obsPanel");
       const input = document.getElementById("obsInput");
       const lbl = document.getElementById("obsCodigoLbl");
-      if (lbl) lbl.textContent = codigo;
+      if (lbl) lbl.textContent = cod;
+      if (panel) panel.classList.add("show");
       if (input) {
         input.value = diasActuales[fechaSeleccionada]?.observaciones || "";
-        panel?.classList.add("show");
         input.focus();
       }
       return;
     }
-    ejecutarGuardadoTurno(codigo, "", horasP0Seleccionadas);
+    ejecutarGuardadoTurno(cod, "", horasP0Seleccionadas);
   }
 
   function confirmarObservacionTurno() {
