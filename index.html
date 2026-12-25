@@ -674,35 +674,47 @@
 
     function renderizarMascota(estado) {
       const box = document.getElementById("heroMascot");
-      let helmet = "#f4511e", visor = "#38bdf8", glow = "rgba(56,189,248,0.22)", extra = "", eyes = "";
+      let helmet = "#f4511e", crest = "#c2410c", shield = "#fde047", glow = "rgba(244,81,30,0.30)", extra = "", eyes = "";
 
       if (estado === "GUARDIA") {
-        helmet = "#ef4444"; visor = "#fde047"; glow = "rgba(239,68,68,0.38)";
-        extra = `<circle class="mascot-beacon" cx="32" cy="8" r="4" fill="#fca5a5"/>`;
-        eyes = `<circle cx="25" cy="34" r="2.6" fill="#0f172a"/><circle cx="39" cy="34" r="2.6" fill="#0f172a"/><path d="M27 42 Q32 45 37 42" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+        helmet = "#ef4444"; crest = "#991b1b"; shield = "#fef08a"; glow = "rgba(239,68,68,0.40)";
+        extra = `<circle class="mascot-beacon" cx="32" cy="7" r="4" fill="#fca5a5"/>`;
+        eyes = `<circle cx="26" cy="37" r="2.5" fill="#0f172a"/><circle cx="38" cy="37" r="2.5" fill="#0f172a"/><path d="M27.5 44 Q32 47.5 36.5 44" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
       } else if (estado === "NIT") {
-        helmet = "#3f51b5"; visor = "#93c5fd"; glow = "rgba(63,81,181,0.34)";
+        helmet = "#3f51b5"; crest = "#283593"; shield = "#93c5fd"; glow = "rgba(63,81,181,0.35)";
         extra = `<text class="mascot-zzz" x="45" y="16" font-size="9" font-weight="800" fill="#93c5fd">Z</text>`;
-        eyes = `<path d="M21 34 Q25 31 29 34" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><path d="M35 34 Q39 31 43 34" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><path d="M29 42 Q32 43.5 35 42" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+        eyes = `<path d="M22.5 37 Q26 34 29.5 37" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><path d="M34.5 37 Q38 34 41.5 37" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/><path d="M29 44 Q32 45.5 35 44" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
       } else if (estado === "DESC") {
-        helmet = "#10b981"; visor = "#a7f3d0"; glow = "rgba(16,185,129,0.32)";
-        eyes = `<rect x="19" y="30" width="11" height="7" rx="2.5" fill="#0f172a"/><rect x="34" y="30" width="11" height="7" rx="2.5" fill="#0f172a"/><line x1="30" y1="33" x2="34" y2="33" stroke="#0f172a" stroke-width="2"/><path d="M26 42 Q32 47 38 42" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+        helmet = "#10b981"; crest = "#047857"; shield = "#a7f3d0"; glow = "rgba(16,185,129,0.32)";
+        eyes = `<rect x="20.5" y="33.5" width="9.5" height="6.5" rx="2.5" fill="#0f172a"/><rect x="34" y="33.5" width="9.5" height="6.5" rx="2.5" fill="#0f172a"/><line x1="30" y1="36.2" x2="34" y2="36.2" stroke="#0f172a" stroke-width="2"/><path d="M26.5 44.5 Q32 49 37.5 44.5" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
       } else if (estado === "DIA") {
-        helmet = "#f4511e"; visor = "#fed7aa"; glow = "rgba(244,81,30,0.30)";
-        eyes = `<g class="mascot-blink"><circle cx="25" cy="34" r="2.6" fill="#0f172a"/><circle cx="39" cy="34" r="2.6" fill="#0f172a"/></g><path d="M27 42 Q32 46 37 42" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
+        helmet = "#f4511e"; crest = "#c2410c"; shield = "#fed7aa"; glow = "rgba(244,81,30,0.30)";
+        eyes = `<g class="mascot-blink"><circle cx="26" cy="37" r="2.5" fill="#0f172a"/><circle cx="38" cy="37" r="2.5" fill="#0f172a"/></g><path d="M27.5 44 Q32 47.5 36.5 44" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>`;
       } else {
-        helmet = "#38bdf8"; visor = "#bae6fd"; glow = "rgba(56,189,248,0.22)";
-        eyes = `<g class="mascot-blink"><circle cx="25" cy="34" r="2.5" fill="#0f172a"/><circle cx="39" cy="34" r="2.5" fill="#0f172a"/></g><path d="M28 42 Q32 44.5 36 42" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+        helmet = "#38bdf8"; crest = "#0284c7"; shield = "#bae6fd"; glow = "rgba(56,189,248,0.22)";
+        eyes = `<g class="mascot-blink"><circle cx="26" cy="37" r="2.4" fill="#0f172a"/><circle cx="38" cy="37" r="2.4" fill="#0f172a"/></g><path d="M28 44 Q32 46.5 36 44" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
       }
 
       box.style.boxShadow = `0 0 18px ${glow}, inset 0 0 12px ${glow}`;
       box.innerHTML = `<svg viewBox="0 0 64 64">
         <g class="mascot-float">
           ${extra}
-          <rect x="14" y="24" width="36" height="27" rx="13" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
-          <path d="M12 27 C12 12 52 12 52 27 L56 29 L8 29 Z" fill="${helmet}" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
-          <rect x="27" y="13" width="10" height="12" rx="3" fill="${visor}" opacity="0.9"/>
+          <!-- Cara -->
+          <rect x="16" y="25" width="32" height="27" rx="13" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+          <!-- Mejillas -->
+          <ellipse cx="21.5" cy="41.5" rx="2.8" ry="1.6" fill="#fda4af" opacity="0.55"/>
+          <ellipse cx="42.5" cy="41.5" rx="2.8" ry="1.6" fill="#fda4af" opacity="0.55"/>
           ${eyes}
+          <!-- Cúpula del casco -->
+          <path d="M13 29 C13 11, 51 11, 51 29 Z" fill="${helmet}" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
+          <!-- Cresta central -->
+          <path d="M29 12 Q32 9 35 12 L36 25 L28 25 Z" fill="${crest}" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+          <!-- Brillo lateral -->
+          <path d="M18.5 22 Q21 16 25.5 15" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+          <!-- Visera curva -->
+          <path d="M9 28 Q32 33 55 28 C55 31.5 46 33.5 32 33.5 C18 33.5 9 31.5 9 28 Z" fill="${crest}" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          <!-- Escudo frontal -->
+          <path d="M28 19 H36 V24 C36 26.8 32 28.5 32 28.5 C32 28.5 28 26.8 28 24 Z" fill="${shield}" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
         </g>
       </svg>`;
     }
