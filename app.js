@@ -36,7 +36,7 @@
   };
 
   const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG"]);
-  const CODIGOS_GUARDIA = new Set(["DC", "DN"]);
+  const CODIGOS_GUARDIA = new Set(["D", "N", "DS", "NS", "DC", "NC", "RN", "RD", "NE", "DE", "FO", "JI"]);
   const CODIGOS_NO_GUARDIA = new Set(["CG", "LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0"]);
   const CODIGOS_CON_OBS = new Set(["CG", "DC", "NC"]);
   const HORAS_P0_RAPIDAS = [0, 2, 4, 6, 12];
@@ -48,7 +48,7 @@
   let vistaMes = hoy.getMonth() + 1;
   let diasActuales = {};
   let configTurnos = {};
-  let codigosLista = ["DC", "DN", "CG", "V", "PV", "AV", "P0", "GL", "LIBRE"];
+  let codigosLista = ["D", "N", "DS", "NS", "DC", "NC", "RN", "RD", "NE", "DE", "FO", "JI", "CG", "V", "PV", "AV", "AR", "P0", "GL", "LIBRE"];
   let proximasGlobal = [];
   let ultimosCambiosGlobal = [];
   let fechaSeleccionada = null;
@@ -584,7 +584,7 @@
 
     const opts = document.getElementById("optsGrid");
     opts.innerHTML = "";
-    codigosLista.forEach((cod) => {
+    codigosLista.filter((cod) => cod !== "P0").forEach((cod) => {
       const col = resolverColor(cod);
       const b = document.createElement("button");
       b.className = "opt-btn";
