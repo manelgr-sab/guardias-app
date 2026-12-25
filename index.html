@@ -1644,31 +1644,42 @@
     }
 
     function guardarCambio(codigo) {
-      cerrarSheet();
-      mostrarEstado("loading", "Sincronizando " + tituloLargo(codigo) + "…");
-      fetch(`${API_URL}?action=guardar&fecha=${fechaSeleccionada}&codigo=${encodeURIComponent(codigo)}`)
-        .then(r => r.json())
-        .then((res) => {
-          if (res.ok) {
-          haptico("ok");
-          diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
-          cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
-          ultimaCambiada = fechaSeleccionada;
-          renderizarCalendario();
-          renderizarResumen(false);
-          mostrarEstado("ok", "Guardado ✓");
-          ocultarEstado(550);
-          cargarMes({ silencioso: true });
-          } else {
-            ocultarEstado(0);
-            alert(res.mensaje);
-          }
-        })
-        .catch((err) => {
-          ocultarEstado(0);
-          alert("Error: " + err.message);
-        });
-    }
+  if (!fechaSeleccionada) return;
+  cerrarSheet();
+  mostrarEstado("loading", "Sincronizando " + tituloLargo(codigo) + "…");
+
+  const url = `${API_URL}?action=guardar&fecha=${encodeURIComponent(fechaSeleccionada)}&codigo=${encodeURIComponent(codigo)}`;
+
+  fetch(url)
+    .then(async (r) => {
+      const texto = await r.text();
+      try {
+        return JSON.parse(texto);
+      } catch (e) {
+        throw new Error("Respuesta no JSON: " + texto.slice(0, 120));
+      }
+    })
+    .then((res) => {
+      if (res && res.ok) {
+        haptico("ok");
+        diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
+        cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
+        ultimaCambiada = fechaSeleccionada;
+        renderizarCalendario();
+        renderizarResumen(false);
+        mostrarEstado("ok", "Guardado ✓");
+        ocultarEstado(550);
+        cargarMes({ silencioso: true });
+      } else {
+        ocultarEstado(0);
+        alert((res && (res.mensaje || res.error)) || "No se pudo guardar el cambio.");
+      }
+    })
+    .catch((err) => {
+      ocultarEstado(0);
+      alert("Error al guardar: " + err.message);
+    });
+}
 
     function dibujarRectRedondeado(ctx, x, y, w, h, r) {
       const rad = Math.min(r, w / 2, h / 2);
