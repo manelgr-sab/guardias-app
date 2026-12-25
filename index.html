@@ -1446,10 +1446,11 @@
         .then(r => r.json())
         .then((res) => {
           if (res && res.ok) {
-            haptico("ok");
-            Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
-            mostrarEstado("ok", "Cambio revertido");
-            setTimeout(() => cargarMes({ silencioso: true }), 550);
+          haptico("ok");
+          Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
+          mostrarEstado("ok", "Cambio revertido");
+          ocultarEstado(550);
+          cargarMes({ silencioso: true });
           } else {
             ocultarEstado(0);
             alert((res && res.mensaje) || "Aún no está habilitado 'action=deshacer' en Código.gs.");
@@ -1568,8 +1569,9 @@
             haptico("ok");
             Object.keys(cacheMeses).forEach(k => delete cacheMeses[k]);
             mostrarEstado("ok", `${res.cambiados} guardias actualizadas`);
-            setTimeout(() => cargarMes({ silencioso: true }).then(() => ocultarEstado(140)), 550);
-          } else { ocultarEstado(0); alert(res.mensaje); }
+            ocultarEstado(550);
+            cargarMes({ silencioso: true });
+}
         })
         .catch((err) => { ocultarEstado(0); alert("Error: " + err.message); });
     }
@@ -1589,7 +1591,7 @@
         b.style.background = col.bg === "transparent" ? "#243248" : col.bg;
         b.style.color = col.bg === "transparent" ? "#f8fafc" : col.fg;
         b.innerHTML = `<span>${cod === "LIBRE" ? "Libre / Borrar" : tituloLargo(cod)}</span><span style="opacity:0.75;font-size:11px;">${cod}</span>`;
-        b.onclick = () => guardarCambio(cod);
+        b.onclick = () => (cod);
         opts.appendChild(b);
       });
       document.getElementById("sheetBackdrop").classList.add("show");
@@ -1648,12 +1650,15 @@
         .then(r => r.json())
         .then((res) => {
           if (res.ok) {
-            haptico("ok");
-            diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
-            cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
-            ultimaCambiada = fechaSeleccionada;
-            mostrarEstado("ok", "Guardado ✓");
-            cargarMes({ silencioso: true }).then(() => ocultarEstado(500));
+          haptico("ok");
+          diasActuales[fechaSeleccionada] = { turno: codigo, esCambio: true };
+          cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
+          ultimaCambiada = fechaSeleccionada;
+          renderizarCalendario();
+          renderizarResumen(false);
+          mostrarEstado("ok", "Guardado ✓");
+          ocultarEstado(550);
+          cargarMes({ silencioso: true });
           } else {
             ocultarEstado(0);
             alert(res.mensaje);
