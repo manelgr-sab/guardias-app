@@ -338,8 +338,36 @@
     }
     ultimaCambiada = null;
     if (modoRango) actualizarBarraRango(hitsRango, minR, maxR);
+    renderizarParrillaMeses();
   }
+function renderizarParrillaMeses() {
+    const grid = document.getElementById("monthsGrid");
+    const yearEl = document.getElementById("monthsGridYear");
+    if (!grid) return;
+    if (yearEl) yearEl.textContent = vistaAnio;
 
+    const monthsShort = i18n.t("monthsShort");
+    const mesHoy = hoy.getMonth() + 1;
+    const anioHoy = hoy.getFullYear();
+
+    grid.innerHTML = monthsShort.map((nombre, idx) => {
+      const m = idx + 1;
+      const cls = ["month-chip"];
+      if (m === vistaMes) cls.push("is-active");
+      if (m === mesHoy && vistaAnio === anioHoy) cls.push("is-today");
+      return `<button type="button" class="${cls.join(" ")}" data-mes="${m}">${nombre}</button>`;
+    }).join("");
+
+    grid.querySelectorAll("[data-mes]").forEach((btn) => {
+      btn.onclick = () => {
+        const m = parseInt(btn.dataset.mes, 10);
+        if (m === vistaMes) return;
+        haptico("light");
+        vistaMes = m;
+        cargarMes();
+      };
+    });
+  }
   function renderizarResumen(animar = false) {
     document.getElementById("sparkYearLabel").textContent = vistaAnio;
     document.getElementById("hmYearLabel").textContent = vistaAnio;
@@ -734,6 +762,16 @@
   };
 
   function bindEventos() {
+    document.getElementById("btnPrevAnio")?.addEventListener("click", () => {
+  haptico("light");
+  vistaAnio--;
+  cargarMes();
+});
+document.getElementById("btnNextAnio")?.addEventListener("click", () => {
+  haptico("light");
+  vistaAnio++;
+  cargarMes();
+});
     document.getElementById("heroMascot").onclick = () => mascotUI.tocarMascota(haptico);
     document.getElementById("btnRangeMode").onclick = () => toggleModoRango();
     document.getElementById("btnPrevMes").onclick = () => cambiarMes(-1);
