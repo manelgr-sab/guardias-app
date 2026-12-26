@@ -346,7 +346,7 @@ function renderizarParrillaMeses() {
     if (!grid) return;
     if (yearEl) yearEl.textContent = vistaAnio;
 
-    const monthsShort = i18n.t("monthsShort");
+    const monthsShort = i18n.t("months").map((m) => m.slice(0, 3).toUpperCase());
     const mesHoy = hoy.getMonth() + 1;
     const anioHoy = hoy.getFullYear();
 
