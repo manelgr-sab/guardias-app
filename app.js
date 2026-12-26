@@ -66,12 +66,20 @@
   let secuenciaVista = 0;
 
   // Todas las lecturas comparten petición por mes y versión del estado.
+  function solicitarApi(action, datos = {}) {
+    if (!tg || !tg.initData) return Promise.reject(new Error("Abre QUADRANT desde Telegram."));
+    // POST simple: Telegram initData solo via cuerpo; sin secretos de backend ni en URL.
+    return fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({ ...datos, tipo: "miniapp", action, initData: tg.initData })
+    });
+  }
+
   function solicitarMes(anio, mes) {
     const revision = revisionCache;
     const clave = `${revision}:${anio}-${mes}`;
     if (solicitudesMes.has(clave)) return solicitudesMes.get(clave);
-    const params = new URLSearchParams({ action: "mes", anio, mes });
-    const solicitud = fetch(`${API_URL}?${params}`)
+    const solicitud = solicitarApi("mes", { anio, mes })
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
@@ -482,7 +490,7 @@ function renderizarParrillaMeses() {
   function deshacerUltimoCambio() {
     haptico("medium");
     mostrarEstado("loading", i18n.t("undoing"));
-    fetch(`${API_URL}?action=deshacer`)
+    solicitarApi("deshacer")
       .then((r) => r.json())
       .then((res) => {
         if (res && res.ok) {
@@ -615,7 +623,7 @@ function renderizarParrillaMeses() {
     const fin = rangoIni < rangoFin ? rangoFin : rangoIni;
     toggleModoRango();
     mostrarEstado("loading", i18n.t("applyingRange", { code: codigo }));
-    fetch(`${API_URL}?action=rango&inicio=${ini}&fin=${fin}&codigo=${encodeURIComponent(codigo)}`)
+    solicitarApi("rango", { inicio: ini, fin, codigo })
       .then((r) => r.json())
       .then((res) => {
         if (res.ok) {
@@ -653,6 +661,7 @@ function renderizarParrillaMeses() {
     row.innerHTML = chipCustom + chipsFijos;
 
     const guardarP0 = (nuevasHoras) => {
+      if (!CODIGOS_GUARDIA.has(normalizarCodigo(turnoSeleccionado))) return;
       if (nuevasHoras === horasP0Seleccionadas) return;
       horasP0Seleccionadas = nuevasHoras;
       haptico("light");
@@ -665,14 +674,16 @@ function renderizarParrillaMeses() {
     };
 
     row.querySelectorAll("[data-p0]").forEach((btn) => {
+      btn.disabled = !CODIGOS_GUARDIA.has(normalizarCodigo(turnoSeleccionado));
       btn.onclick = () => {
         if (btn.dataset.p0 === "custom") {
           const valorInicial = horasP0Seleccionadas > 0 ? String(horasP0Seleccionadas).replace(".", ",") : "";
           const entrada = prompt("Horas de P0 (ej: 1,5):", valorInicial);
           if (entrada === null) return; // canceló
 
-          const num = parseFloat(entrada.trim().replace(",", "."));
-          if (isNaN(num) || num <= 0 || num > 12) {
+          const texto = entrada.trim().replace(",", ".");
+          const num = Number(texto);
+          if (!/^\d+(?:\.\d+)?$/.test(texto) || !Number.isFinite(num) || num <= 0 || num > 12 || Math.round(num * 10) < 1) {
             alert("Introduce un número válido mayor que 0 y hasta 12 (ej: 1,5).");
             return;
           }
@@ -733,7 +744,7 @@ function renderizarParrillaMeses() {
       code: turnoSeleccionado
     });
 
-    fetch(`${API_URL}?action=relevos&fecha=${encodeURIComponent(fechaSeleccionada)}`)
+    solicitarApi("relevos", { fecha: fechaSeleccionada })
       .then((r) => r.json())
       .then((res) => {
         if (res && res.ok && Array.isArray(res.libres)) {
@@ -798,15 +809,12 @@ function renderizarParrillaMeses() {
     cerrarSheet();
     mostrarEstado("loading", i18n.t("syncingCode", { title: tituloLargo(codigo) }));
 
-    const params = new URLSearchParams({
-      action: "guardar",
-      fecha: fechaObj,
-      codigo,
-      observaciones,
-      p0Horas: String(horasP0 || 0)
-    });
+    const parametros = {
+      fecha: fechaObj, codigo, observaciones,
+      p0Horas: CODIGOS_GUARDIA.has(normalizarCodigo(codigo)) ? Number(horasP0 || 0) : 0
+    };
 
-    fetch(`${API_URL}?${params.toString()}`)
+    solicitarApi("guardar", parametros)
       .then(async (r) => {
         const texto = await r.text();
         try {

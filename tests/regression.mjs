@@ -9,9 +9,10 @@ function node() {
  return {style:{}, dataset:{}, innerHTML:'',textContent:'', classList:{add:(...args)=>args.forEach(a=>set.add(a)),remove:(...args)=>args.forEach(a=>set.delete(a)),contains:a=>set.has(a),toggle(){}}, appendChild(){},querySelectorAll(){return []},setAttribute(){},addEventListener(){},insertAdjacentHTML(){},contains(){return true}};
 }
 const document={getElementById(id){if(!nodes.has(id)) nodes.set(id,node());return nodes.get(id)},createElement:node,querySelectorAll:()=>[],body:node()};
-const window={I18N:{t:key=> key==='months'?Array.from({length:12},(_,i)=>'Mes '+i):key},MascotUI:{renderizarMascota(){},renderizarEscena(){}},ChartsUI:{renderizarDonut(){rendered.donut++},renderizarSparklineAnual(){rendered.spark++},renderizarHeatmapAnual(){rendered.heatmap++}}};
+const Telegram={WebApp:{initData:"fake-signed-telegram-data",ready(){},expand(){}}};
+const window={Telegram,I18N:{t:key=> key==='months'?Array.from({length:12},(_,i)=>'Mes '+i):key},MascotUI:{renderizarMascota(){},renderizarEscena(){}},ChartsUI:{renderizarDonut(){rendered.donut++},renderizarSparklineAnual(){rendered.spark++},renderizarHeatmapAnual(){rendered.heatmap++}}};
 const alerts=[];
-const ctx=vm.createContext({window,document,URLSearchParams,console,alert:msg=>alerts.push(msg),fetch:url=>new Promise((resolve,reject)=>pending.push({url, resolve,reject})),setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){}});
+const ctx=vm.createContext({window,Telegram,document,URLSearchParams,console,alert:msg=>alerts.push(msg),fetch:(url,opts)=>new Promise((resolve,reject)=>pending.push({url, opts, resolve,reject})),setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){}});
 const hook=`window.testHooks = { solicitarMes, invalidarCache, cargarMes, asegurarDatosAnio,
   renderizarCambios, resolverColor, NO_VACACIONES,
   setView: (a,m,t=0)=>{vistaAnio=a;vistaMes=m;tabActualIdx=t},
@@ -21,10 +22,11 @@ vm.runInContext(app.slice(0,app.lastIndexOf('  aplicarTextosEstaticos();'))+hook
 const h=window.testHooks;
 const drain=()=>new Promise(resolve=>setImmediate(resolve));
 const reply=(p,body,ok=true)=>p.resolve({ok,status:ok?200:500,json:async()=>body});
-function take(m){const i=pending.findIndex(p=>new URL(p.url).searchParams.get('mes')===String(m)); assert(i>=0,'request '+m); return pending.splice(i,1)[0]}
+function take(m){const i=pending.findIndex(p=>JSON.parse(p.opts.body).mes===m); assert(i>=0,'request '+m); return pending.splice(i,1)[0]}
 let count=0;function pass(label){count++;console.log('OK '+label)}
 h.setView(2027,1);const jan=h.cargarMes({silencioso:true});
 h.setView(2027,2);const feb=h.cargarMes({silencioso:true});
+assert(pending.every(p=>p.opts.method==='POST' && JSON.parse(p.opts.body).initData===Telegram.WebApp.initData && !p.url.includes('initData')));pass('Autenticación enviada solo en cuerpo POST');
 reply(take(2),{dias:{'2027-02-01':{turno:'D'}}});await feb;
 reply(take(1),{dias:{'2027-01-01':{turno:'N'}}});await jan;
 assert(h.getDias()['2027-02-01']); assert(h.cacheMeses['2027-1']['2027-01-01']); assert(h.cacheMeses['2027-2']['2027-02-01']);pass('Respuesta tardía no sobrescribe la vista ni la clave de caché');
