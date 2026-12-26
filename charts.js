@@ -10,7 +10,7 @@ window.ChartsUI = (() => {
       ctx.moveTo(x + rad, y);
       ctx.arcTo(x + w, y, x + w, y + h, rad);
       ctx.arcTo(x + w, y + h, x, y + h, rad);
-      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y + h, x, y, rad);enlazarToggleVertical(ctx)
       ctx.arcTo(x, y, x + w, y, rad);
       ctx.closePath();
     }
@@ -222,17 +222,22 @@ window.ChartsUI = (() => {
     const box = document.getElementById("hmVertCollapse");
     if (!btn || !box) return;
 
+    const hostCard = box.closest(".card");
+    if (hostCard) hostCard.classList.add("hm-host-card");
+
     if (!hmVerticalInicializado) {
       hmVerticalInicializado = true;
       btn.addEventListener("click", () => {
         const abrir = !box.classList.contains("is-open");
         box.classList.toggle("is-open", abrir);
+        document.body.classList.toggle("hm-vert-fullscreen", abrir);
         btn.setAttribute("aria-expanded", String(abrir));
-        btn.textContent = abrir ? "⤢ Compactar" : "⤢ Vertical";
+        btn.textContent = abrir ? "✕ Cerrar" : "⤢ Vertical";
 
         if (abrir) {
           renderizarHeatmapVertical(window.__lastHeatmapCtx || ctx);
-          setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+          const wrap = document.getElementById("heatmapVertWrap");
+          if (wrap) wrap.scrollTop = 0;
         }
       });
     }
