@@ -35,7 +35,7 @@
     "11": "#d50000", "TOMATO": "#d50000"
   };
 
-  const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG"]);
+  const NO_VACACIONES = new Set(["LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0", "CG", "HS"]);
   const CODIGOS_GUARDIA = new Set(["D", "N", "DS", "NS", "DC", "NC", "RN", "RD", "NE", "DE", "FO", "JI"]);
   const CODIGOS_NO_GUARDIA = new Set(["CG", "LIBRE", "GL", "", "V", "PV", "AV", "AR", "P0"]);
   const CODIGOS_CON_OBS = new Set(["CG", "DC", "NC"]);
@@ -61,12 +61,50 @@
 
   const cacheMeses = {};
   const cargandoAnio = {};
+  const solicitudesMes = new Map();
+  let revisionCache = 0;
+  let secuenciaVista = 0;
+
+  // Todas las lecturas comparten petición por mes y versión del estado.
+  function solicitarMes(anio, mes) {
+    const revision = revisionCache;
+    const clave = `${revision}:${anio}-${mes}`;
+    if (solicitudesMes.has(clave)) return solicitudesMes.get(clave);
+    const params = new URLSearchParams({ action: "mes", anio, mes });
+    const solicitud = fetch(`${API_URL}?${params}`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((res) => {
+        if (!res || res.ok === false || !res.dias || typeof res.dias !== "object" || Array.isArray(res.dias)) {
+          throw new Error(res?.mensaje || "Respuesta de calendario inválida");
+        }
+        if (revision === revisionCache) cacheMeses[`${anio}-${mes}`] = res.dias;
+        return res;
+      })
+      .finally(() => solicitudesMes.delete(clave));
+    solicitudesMes.set(clave, solicitud);
+    return solicitud;
+  }
+
+  function invalidarCache() {
+    revisionCache++;
+    Object.keys(cacheMeses).forEach((k) => delete cacheMeses[k]);
+  }
 
   let modoRango = false;
   let rangoIni = null;
   let rangoFin = null;
   let pctTimer = null;
   let pctVal = 0;
+  let overlayTimer = null;
+
+  function escaparHTML(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+  }
 
   function normalizarCodigo(cod) {
     return String(cod || "").trim().toUpperCase();
@@ -78,7 +116,7 @@
     const cfg = configTurnos[cod] || configTurnos[codigo];
     if (cfg && cfg.color) {
       const raw = String(cfg.color).toUpperCase().trim();
-      const hex = raw.startsWith("#") ? raw : (GOOGLE_CAL_COLORS[raw] || "");
+      const hex = /^#[0-9A-F]{6}$/.test(raw) ? raw.toLowerCase() : (GOOGLE_CAL_COLORS[raw] || "");
       if (hex) {
         const claro = (hex === "#f6bf26" || hex === "#f7fcc4");
         return { bg: hex, fg: claro ? "#1e293b" : "#ffffff" };
@@ -178,6 +216,7 @@
     const glow = document.getElementById("haloGlow");
     const txtEl = document.getElementById("statusText");
 
+    if (overlayTimer !== null) { clearTimeout(overlayTimer); overlayTimer = null; }
     if (pctTimer) { clearInterval(pctTimer); pctTimer = null; }
     txtEl.classList.remove("glitch-ok");
     txtEl.textContent = texto || "";
@@ -219,7 +258,11 @@
       pctEl.textContent = "100%";
       arc.setAttribute("stroke-dashoffset", "0");
     }
-    setTimeout(() => document.getElementById("overlay").classList.remove("show"), delayMs);
+    if (overlayTimer !== null) clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(() => {
+      document.getElementById("overlay").classList.remove("show");
+      overlayTimer = null;
+    }, delayMs);
   }
 
   function renderizarHero() {
@@ -383,27 +426,28 @@ function renderizarParrillaMeses() {
     });
   }
 
-  function asegurarDatosAnio(anio) {
+  async function asegurarDatosAnio(anio) {
+    const revision = revisionCache;
     const faltan = [];
     for (let m = 1; m <= 12; m++) if (!cacheMeses[`${anio}-${m}`]) faltan.push(m);
-    if (faltan.length === 0 || cargandoAnio[anio]) return;
-    cargandoAnio[anio] = true;
+    if (!faltan.length || cargandoAnio[anio] === revision) return;
+    cargandoAnio[anio] = revision;
     document.getElementById("sparkNote").textContent = i18n.t("loadingYear", { year: anio, done: 12 - faltan.length });
-
-    Promise.allSettled(faltan.map((m) =>
-      fetch(`${API_URL}?action=mes&anio=${anio}&mes=${m}`)
-        .then((r) => r.json())
-        .then((res) => {
-          cacheMeses[`${anio}-${m}`] = res.dias || {};
-          if (res.configTurnos && Object.keys(configTurnos).length === 0) configTurnos = res.configTurnos;
-        })
-    )).then(() => {
-      cargandoAnio[anio] = false;
-      if (vistaAnio === anio) {
-        chartsUI.renderizarSparklineAnual({ vistaAnio, vistaMes, cacheMeses, animar: true, esGuardiaCodigo, i18n });
-        chartsUI.renderizarHeatmapAnual({ vistaAnio, cacheMeses, animar: true, esDescVacCodigo, resolverColor, tituloLargo, i18n });
+    try {
+      // Limitar las peticiones simultáneas; la precarga no monopoliza la red.
+      const worker = async () => {
+        while (faltan.length && revision === revisionCache) {
+          const mes = faltan.shift();
+          try { await solicitarMes(anio, mes); } catch (_) { /* no cachear errores */ }
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      if (revision === revisionCache && vistaAnio === anio && tabActualIdx === TAB_INDEX.resumen) {
+        renderizarResumen(false);
       }
-    });
+    } finally {
+      if (cargandoAnio[anio] === revision) delete cargandoAnio[anio];
+    }
   }
 
   function renderizarCambios(animar = false) {
@@ -421,11 +465,11 @@ function renderizarParrillaMeses() {
       const anulado = c.estado === "ANULADO" ? ` <span style="color:#f87171;font-weight:600;">· ${i18n.t("annulled")}</span>` : "";
       return `<div class="tl-item${animar ? " stagger-in" : ""}" style="${animar ? `animation-delay:${idx * 75}ms` : ""}">
         <div>
-          <div class="tl-date">${c.fecha}</div>
-          <div class="tl-note" style="color:#34d399;">${nota}${anulado}</div>
+          <div class="tl-date">${escaparHTML(c.fecha)}</div>
+          <div class="tl-note" style="color:#34d399;">${escaparHTML(nota)}${anulado}</div>
         </div>
         <div class="tl-right">
-          <div class="tl-shift">${c.antes || "·"} → ${c.despues}</div>
+          <div class="tl-shift">${escaparHTML(c.antes || "·")} → ${escaparHTML(c.despues)}</div>
           ${esUltimoActivo ? `<button class="undo-btn" data-action="undo">${i18n.t("undoBtn")}</button>` : ""}
         </div>
       </div>`;
@@ -443,7 +487,7 @@ function renderizarParrillaMeses() {
       .then((res) => {
         if (res && res.ok) {
           haptico("ok");
-          Object.keys(cacheMeses).forEach((k) => delete cacheMeses[k]);
+          invalidarCache();
           mostrarEstado("ok", i18n.t("reverted"));
           ocultarEstado(550);
           cargarMes({ silencioso: true });
@@ -460,12 +504,15 @@ function renderizarParrillaMeses() {
 
   function cargarMes(opciones = {}) {
     const silencioso = !!opciones.silencioso;
+    const anio = vistaAnio, mes = vistaMes;
+    const revision = revisionCache;
+    const secuencia = ++secuenciaVista;
+    const vigente = () => secuencia === secuenciaVista && revision === revisionCache;
     if (!silencioso) mostrarEstado("loading", i18n.t("loadingCalendar"));
-    return fetch(`${API_URL}?action=mes&anio=${vistaAnio}&mes=${vistaMes}`)
-      .then((r) => r.json())
+    return solicitarMes(anio, mes)
       .then((res) => {
-        diasActuales = res.dias || {};
-        cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
+        if (!vigente()) return;
+        diasActuales = res.dias;
         configTurnos = res.configTurnos || {};
         proximasGlobal = res.proximas || [];
         ultimosCambiosGlobal = res.ultimosCambios || [];
@@ -474,11 +521,15 @@ function renderizarParrillaMeses() {
         }
         renderizarHero();
         renderizarCalendario();
-        renderizarResumen(false);
-        renderizarCambios(false);
+        if (tabActualIdx === TAB_INDEX.resumen) {
+          renderizarResumen(false);
+          asegurarDatosAnio(anio);
+        }
+        if (tabActualIdx === TAB_INDEX.cambios) renderizarCambios(false);
         if (!silencioso) ocultarEstado(140);
       })
       .catch((err) => {
+        if (!vigente()) return;
         if (!silencioso) ocultarEstado(0);
         alert(i18n.t("loadError", { msg: err.message }));
       });
@@ -569,7 +620,7 @@ function renderizarParrillaMeses() {
       .then((res) => {
         if (res.ok) {
           haptico("ok");
-          Object.keys(cacheMeses).forEach((k) => delete cacheMeses[k]);
+          invalidarCache();
           mostrarEstado("ok", i18n.t("rangeUpdated", { n: res.cambiados }));
           ocultarEstado(550);
           cargarMes({ silencioso: true });
@@ -654,7 +705,7 @@ function renderizarParrillaMeses() {
       b.className = "opt-btn";
       b.style.background = col.bg === "transparent" ? "#243248" : col.bg;
       b.style.color = col.bg === "transparent" ? "#f8fafc" : col.fg;
-      b.innerHTML = `<span>${cod === "LIBRE" ? i18n.t("freeDelete") : tituloLargo(cod)}</span><span style="opacity:0.75;font-size:11px;">${cod}</span>`;
+      b.innerHTML = `<span>${escaparHTML(cod === "LIBRE" ? i18n.t("freeDelete") : tituloLargo(cod))}</span><span style="opacity:0.75;font-size:11px;">${escaparHTML(cod)}</span>`;
       b.onclick = () => prepararGuardadoTurno(cod);
       opts.appendChild(b);
     });
@@ -767,17 +818,9 @@ function renderizarParrillaMeses() {
       .then((res) => {
         if (res && res.ok) {
           haptico("ok");
-          diasActuales[fechaObj] = {
-            turno: codigo,
-            esCambio: true,
-            observaciones,
-            p0Horas: horasP0 || 0
-          };
-          cacheMeses[`${vistaAnio}-${vistaMes}`] = diasActuales;
+          invalidarCache();
           ultimaCambiada = fechaObj;
           horasP0Seleccionadas = 0;
-          renderizarCalendario();
-          renderizarResumen(false);
           mostrarEstado("ok", i18n.t("savedOk"));
           ocultarEstado(550);
           cargarMes({ silencioso: true });

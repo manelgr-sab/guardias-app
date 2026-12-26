@@ -1,5 +1,19 @@
 window.ChartsUI = (() => {
   let hmVerticalInicializado = false;
+  let ultimoContextoHeatmap = null;
+
+  function escaparHTML(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+  }
+
+  function enlazarTips(svg) {
+    svg.onclick = (event) => {
+      const celda = event.target.closest("[data-tip]");
+      if (celda && svg.contains(celda)) window.mostrarTipHeatmap(celda.dataset.tip);
+    };
+  }
 
   function dibujarRectRedondeado(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
@@ -10,7 +24,7 @@ window.ChartsUI = (() => {
       ctx.moveTo(x + rad, y);
       ctx.arcTo(x + w, y, x + w, y + h, rad);
       ctx.arcTo(x + w, y + h, x, y + h, rad);
-      ctx.arcTo(x, y + h, x, y, rad);enlazarToggleVertical(ctx)
+      ctx.arcTo(x, y + h, x, y, rad);
       ctx.arcTo(x, y, x + w, y, rad);
       ctx.closePath();
     }
@@ -65,7 +79,7 @@ window.ChartsUI = (() => {
       c.setAttribute("transform", "rotate(-90 60 60)");
       svg.appendChild(c);
       offset += dash;
-      leg.innerHTML += `<div class="legend-item"><div class="legend-left"><span class="swatch" style="background:${col}"></span><span>${tituloLargo(k)}</span></div><strong>${val}</strong></div>`;
+      leg.innerHTML += `<div class="legend-item"><div class="legend-left"><span class="swatch" style="background:${col}"></span><span>${escaparHTML(tituloLargo(k))}</span></div><strong>${val}</strong></div>`;
     });
     svg.insertAdjacentHTML("beforeend", `<text x="60" y="66" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="800">${total}</text>`);
   }
@@ -206,7 +220,7 @@ window.ChartsUI = (() => {
 
       const txt = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")} · ${turno ? tituloLargo(turno) : i18n.t("legFree")}`;
       celdas.push(
-        `<g class="hm-cell" onclick="mostrarTipHeatmap('${txt.replace(/'/g, "")}')">` +
+        `<g class="hm-cell" data-tip="${escaparHTML(txt)}">` +
           `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell}" height="${cell}" rx="5" fill="${fill}" stroke="rgba(255,255,255,0.06)" stroke-width="0.8"/>` +
           `<text x="${(x + cell / 2).toFixed(1)}" y="${(y + cell * 0.66).toFixed(1)}" text-anchor="middle" fill="${textFill}" font-size="9.5" font-weight="800">${d}</text>` +
         `</g>`
@@ -215,6 +229,7 @@ window.ChartsUI = (() => {
 
     svg.setAttribute("viewBox", `0 0 340 ${height}`);
     svg.innerHTML = marcasMes.join("") + celdas.join("");
+    enlazarTips(svg);
   }
 
   function enlazarToggleVertical(ctx) {
@@ -235,7 +250,7 @@ window.ChartsUI = (() => {
         btn.textContent = abrir ? "✕ Cerrar" : "⤢ Vertical";
 
         if (abrir) {
-          renderizarHeatmapVertical(window.__lastHeatmapCtx || ctx);
+          renderizarHeatmapVertical(ultimoContextoHeatmap || ctx);
           const wrap = document.getElementById("heatmapVertWrap");
           if (wrap) wrap.scrollTop = 0;
         }
@@ -253,7 +268,7 @@ window.ChartsUI = (() => {
     const vacBadge = document.getElementById("hmVacBadge");
     if (!svg) return;
 
-    window.__lastHeatmapCtx = ctx;
+    ultimoContextoHeatmap = ctx;
 
     const cell = 8.4, gap = 2.2, step = cell + gap, offX = 14, offY = 16;
     const offsetIni = (new Date(vistaAnio, 0, 1).getDay() + 6) % 7;
@@ -285,7 +300,7 @@ window.ChartsUI = (() => {
         else fill = "rgba(148,163,184,0.14)";
       }
       const txt = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")} · ${turno ? tituloLargo(turno) : i18n.t("legFree")}`;
-      rects.push(`<rect class="hm-cell" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell}" height="${cell}" rx="2" fill="${fill}" onclick="mostrarTipHeatmap('${txt.replace(/'/g, "")}')"/>`);
+      rects.push(`<rect class="hm-cell" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell}" height="${cell}" rx="2" fill="${fill}" data-tip="${escaparHTML(txt)}"/>`);
     }
 
     const dayMarks = ["L", "", "X", "", "V", "", "D"].map((l, i) =>
@@ -294,6 +309,7 @@ window.ChartsUI = (() => {
     const widthTotal = offX + Math.ceil((totalDias + offsetIni) / 7) * step + 4;
     svg.setAttribute("viewBox", `0 0 ${widthTotal.toFixed(0)} 96`);
     svg.innerHTML = dayMarks + monthLabels.join("") + rects.join("");
+    enlazarTips(svg);
     vacBadge.textContent = i18n.t("vacDescBadge", { n: totalVac });
 
     if (animar) {
