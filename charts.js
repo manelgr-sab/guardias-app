@@ -1,4 +1,6 @@
 window.ChartsUI = (() => {
+  let hmVerticalInicializado = false;
+
   function dibujarRectRedondeado(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -144,11 +146,109 @@ window.ChartsUI = (() => {
       : i18n.t("yearSynced", { done: cargados, year: vistaAnio });
   }
 
+  function renderizarHeatmapVertical(ctx) {
+    const { vistaAnio, cacheMeses, esDescVacCodigo, resolverColor, tituloLargo, i18n } = ctx;
+    const svg = document.getElementById("heatmapVertSvg");
+    if (!svg) return;
+
+    const colMesW = 36;
+    const gap = 6;
+    const usableW = 340 - colMesW - gap * 7 - 12;
+    const cell = Math.floor(usableW / 7);
+    const step = cell + gap;
+
+    const offsetIni = (new Date(vistaAnio, 0, 1).getDay() + 6) % 7;
+    const esBisiesto = (vistaAnio % 4 === 0 && vistaAnio % 100 !== 0) || (vistaAnio % 400 === 0);
+    const totalDias = esBisiesto ? 366 : 365;
+    const totalSemanas = Math.ceil((totalDias + offsetIni) / 7);
+    const height = totalSemanas * step + 16;
+
+    const months = i18n.t("months");
+    const marcasMes = [];
+    const celdas = [];
+    let ultimoMes = -1;
+
+    for (let idx = 0; idx < totalDias; idx++) {
+      const dt = new Date(vistaAnio, 0, 1 + idx);
+      const m = dt.getMonth() + 1;
+      const d = dt.getDate();
+      const colIdx = (idx + offsetIni) % 7;
+      const rowIdx = Math.floor((idx + offsetIni) / 7);
+
+      const x = colMesW + 6 + colIdx * step;
+      const y = 8 + rowIdx * step;
+
+      if (m !== ultimoMes && d <= 7) {
+        ultimoMes = m;
+        marcasMes.push(
+          `<text x="6" y="${(y + cell * 0.68).toFixed(1)}" fill="#94a3b8" font-size="10" font-weight="800">${months[m - 1].slice(0, 3).toUpperCase()}</text>`
+        );
+      }
+
+      const iso = `${vistaAnio}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const dm = cacheMeses[`${vistaAnio}-${m}`];
+      const turno = dm && dm[iso] ? dm[iso].turno : "";
+
+      let fill = "rgba(148,163,184,0.06)";
+      let textFill = "#64748b";
+      if (dm) {
+        if (esDescVacCodigo(turno)) {
+          fill = "#10b981";
+          textFill = "#052e16";
+        } else if (turno && turno !== "LIBRE") {
+          fill = resolverColor(turno).bg;
+          textFill = resolverColor(turno).fg || "#f8fafc";
+        } else {
+          fill = "rgba(148,163,184,0.16)";
+          textFill = "#cbd5e1";
+        }
+      }
+
+      const txt = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")} · ${turno ? tituloLargo(turno) : i18n.t("legFree")}`;
+      celdas.push(
+        `<g class="hm-cell" onclick="mostrarTipHeatmap('${txt.replace(/'/g, "")}')">` +
+          `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell}" height="${cell}" rx="5" fill="${fill}" stroke="rgba(255,255,255,0.06)" stroke-width="0.8"/>` +
+          `<text x="${(x + cell / 2).toFixed(1)}" y="${(y + cell * 0.66).toFixed(1)}" text-anchor="middle" fill="${textFill}" font-size="9.5" font-weight="800">${d}</text>` +
+        `</g>`
+      );
+    }
+
+    svg.setAttribute("viewBox", `0 0 340 ${height}`);
+    svg.innerHTML = marcasMes.join("") + celdas.join("");
+  }
+
+  function enlazarToggleVertical(ctx) {
+    const btn = document.getElementById("btnToggleHmVertical");
+    const box = document.getElementById("hmVertCollapse");
+    if (!btn || !box) return;
+
+    if (!hmVerticalInicializado) {
+      hmVerticalInicializado = true;
+      btn.addEventListener("click", () => {
+        const abrir = !box.classList.contains("is-open");
+        box.classList.toggle("is-open", abrir);
+        btn.setAttribute("aria-expanded", String(abrir));
+        btn.textContent = abrir ? "⤢ Compactar" : "⤢ Vertical";
+
+        if (abrir) {
+          renderizarHeatmapVertical(window.__lastHeatmapCtx || ctx);
+          setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+        }
+      });
+    }
+
+    if (box.classList.contains("is-open")) {
+      renderizarHeatmapVertical(ctx);
+    }
+  }
+
   function renderizarHeatmapAnual(ctx) {
     const { vistaAnio, cacheMeses, animar, esDescVacCodigo, resolverColor, tituloLargo, i18n } = ctx;
     const svg = document.getElementById("heatmapSvg");
     const vacBadge = document.getElementById("hmVacBadge");
     if (!svg) return;
+
+    window.__lastHeatmapCtx = ctx;
 
     const cell = 8.4, gap = 2.2, step = cell + gap, offX = 14, offY = 16;
     const offsetIni = (new Date(vistaAnio, 0, 1).getDay() + 6) % 7;
@@ -196,6 +296,8 @@ window.ChartsUI = (() => {
       void svg.offsetWidth;
       svg.classList.add("hm-enter");
     }
+
+    enlazarToggleVertical(ctx);
   }
 
   async function exportarMesImagen(ctx) {
@@ -298,5 +400,11 @@ window.ChartsUI = (() => {
     }
   }
 
-  return { renderizarDonut, renderizarSparklineAnual, renderizarHeatmapAnual, exportarMesImagen };
+  return {
+    renderizarDonut,
+    renderizarSparklineAnual,
+    renderizarHeatmapAnual,
+    renderizarHeatmapVertical,
+    exportarMesImagen
+  };
 })();
