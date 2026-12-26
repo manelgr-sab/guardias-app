@@ -594,9 +594,17 @@ function renderizarParrillaMeses() {
     }).join("");
     row.querySelectorAll("[data-p0]").forEach((btn) => {
       btn.onclick = () => {
-        horasP0Seleccionadas = parseInt(btn.dataset.p0, 10) || 0;
+        const nuevasHoras = parseInt(btn.dataset.p0, 10) || 0;
+        if (nuevasHoras === horasP0Seleccionadas) return;
+        horasP0Seleccionadas = nuevasHoras;
         haptico("light");
         renderizarChipsP0();
+
+        // Aplica y guarda directamente sobre el turno que ya tiene el día
+        if (fechaSeleccionada && turnoSeleccionado && turnoSeleccionado !== "LIBRE") {
+          const obsActual = diasActuales[fechaSeleccionada]?.observaciones || "";
+          ejecutarGuardadoTurno(turnoSeleccionado, obsActual, nuevasHoras);
+        }
       };
     });
   }
