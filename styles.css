@@ -686,7 +686,7 @@ body.hm-vert-fullscreen .card.hm-host-card .hm-legend {
 }
 /* Parrilla compacta 6x2 de salto rápido bajo el cuadrante */
 .months-grid-card {
-  margin-top: 8px;
+  margin-top: 24px;
   background: var(--surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
