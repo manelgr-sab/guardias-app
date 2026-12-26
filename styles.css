@@ -684,3 +684,73 @@ body.hm-vert-fullscreen .card.hm-host-card .hm-legend {
   border-top: 1px solid var(--border);
   background: #0b1120;
 }
+/* Parrilla de salto rápido de meses bajo el cuadrante */
+.months-grid-card {
+  margin-top: 12px;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 10px 12px;
+}
+
+.months-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.months-year-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.my-btn {
+  background: var(--surface-solid);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  width: 26px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.my-btn:active { transform: scale(0.92); color: var(--text); }
+
+.months-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.month-chip {
+  background: rgba(22, 32, 50, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.month-chip:active { transform: scale(0.94); }
+
+.month-chip.is-today {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+}
+
+.month-chip.is-active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
