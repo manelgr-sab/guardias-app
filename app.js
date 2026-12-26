@@ -773,33 +773,6 @@
   mascotUI.renderizarEscena("LIBRE");
   cargarMes();
 })();
-(function initMascotLab() {
-  const btnOpen = document.getElementById("btnMascotLab");
-  const btnClose = document.getElementById("btnCloseMascotLab");
-  const panel = document.getElementById("mascotLabPanel");
-  const rowMascotas = document.getElementById("labMascotasRow");
-  const rowEmociones = document.getElementById("labEmocionesRow");
-  if (!btnOpen || !panel || !window.MascotUI) return;
-
-  const NOMBRES_MASCOTA = {
-    bot: "🤖 Bot",
-    doctor_muerte: "☠️ Dr. Muerte",
-    luci: "😈 Luci",
-    angelito: "😇 Angelito"
-  };
-
-  const NOMBRES_EMOCION = {
-    auto: "✨ Auto",
-    feliz: "😊 Feliz",
-    risueno: "😁 Risueño",
-    contrariado: "😠 Contrariado",
-    trabajando: "🛠️ Trabajando",
-    buscando: "🔍 Buscando",
-    asustado: "😱 Asustado",
-    suspicaz: "🤨 Suspícaz",
-    hiper: "🤩 Híper",
-    bailando: "💃 Bailando"
-  };
 
   function estiloChip(activo) {
     return `border-radius:999px;padding:5px 10px;font-size:11px;font-weight:600;border:1px solid ${
