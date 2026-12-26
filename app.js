@@ -587,28 +587,54 @@ function renderizarParrillaMeses() {
   function renderizarChipsP0() {
     const row = document.getElementById("p0QuickRow");
     if (!row) return;
-    row.innerHTML = HORAS_P0_RAPIDAS.map((h) => {
+
+    const fijas = HORAS_P0_RAPIDAS.filter((h) => h > 0); // [2, 4, 6, 12]
+    const esCustomActivo = horasP0Seleccionadas > 0 && !fijas.includes(horasP0Seleccionadas);
+
+    const chipsFijos = fijas.map((h) => {
       const active = horasP0Seleccionadas === h ? " active" : "";
-      const label = h === 0 ? "P0: 0h" : `P0: +${h}h`;
-      return `<button type="button" class="p0-chip${active}" data-p0="${h}">${label}</button>`;
+      return `<button type="button" class="p0-chip${active}" data-p0="${h}">P0: +${h}h</button>`;
     }).join("");
+
+    const labelCustom = esCustomActivo ? `P0: +${horasP0Seleccionadas}h` : "P0: otra";
+    const chipCustom = `<button type="button" class="p0-chip${esCustomActivo ? " active" : ""}" data-p0="custom">${labelCustom}</button>`;
+
+    row.innerHTML = chipCustom + chipsFijos;
+
+    const guardarP0 = (nuevasHoras) => {
+      if (nuevasHoras === horasP0Seleccionadas) return;
+      horasP0Seleccionadas = nuevasHoras;
+      haptico("light");
+      renderizarChipsP0();
+
+      if (fechaSeleccionada && turnoSeleccionado && turnoSeleccionado !== "LIBRE") {
+        const obsActual = diasActuales[fechaSeleccionada]?.observaciones || "";
+        ejecutarGuardadoTurno(turnoSeleccionado, obsActual, nuevasHoras);
+      }
+    };
+
     row.querySelectorAll("[data-p0]").forEach((btn) => {
       btn.onclick = () => {
-        const nuevasHoras = parseInt(btn.dataset.p0, 10) || 0;
-        if (nuevasHoras === horasP0Seleccionadas) return;
-        horasP0Seleccionadas = nuevasHoras;
-        haptico("light");
-        renderizarChipsP0();
+        if (btn.dataset.p0 === "custom") {
+          const valorInicial = horasP0Seleccionadas > 0 ? String(horasP0Seleccionadas).replace(".", ",") : "";
+          const entrada = prompt("Horas de P0 (ej: 1,5):", valorInicial);
+          if (entrada === null) return; // canceló
 
-        // Aplica y guarda directamente sobre el turno que ya tiene el día
-        if (fechaSeleccionada && turnoSeleccionado && turnoSeleccionado !== "LIBRE") {
-          const obsActual = diasActuales[fechaSeleccionada]?.observaciones || "";
-          ejecutarGuardadoTurno(turnoSeleccionado, obsActual, nuevasHoras);
+          const num = parseFloat(entrada.trim().replace(",", "."));
+          if (isNaN(num) || num <= 0 || num > 12) {
+            alert("Introduce un número válido mayor que 0 y hasta 12 (ej: 1,5).");
+            return;
+          }
+          const redondeado = Math.round(num * 10) / 10;
+          guardarP0(redondeado);
+          return;
         }
+
+        const nuevasHoras = parseFloat(btn.dataset.p0) || 0;
+        guardarP0(nuevasHoras);
       };
     });
   }
-
   function abrirSheet(iso, dia, turnoActual) {
     fechaSeleccionada = iso;
     turnoSeleccionado = turnoActual;
