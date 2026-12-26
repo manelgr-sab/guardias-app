@@ -540,6 +540,7 @@ body {
   border-color: var(--accent);
   color: #e0f2fe;
 }
+
 /* Botón ampliar y mapa anual vertical desplegable */
 .hm-expand-btn {
   border-radius: 999px;
@@ -601,6 +602,7 @@ body {
   width: 100%;
   height: auto;
 }
+
 /* Modo estudio: ocupa entre cabecera y barra inferior sin taparlas */
 body.hm-vert-fullscreen {
   overflow: hidden;
@@ -631,26 +633,33 @@ body.hm-vert-fullscreen .heatmap-scroll {
   display: none;
 }
 
-body.hm-vert-fullscreen .hm-vert-collapse {
-  flex: 1;
+body.hm-vert-fullscreen .hm-vert-collapse,
+body.hm-vert-fullscreen .hm-vert-collapse.is-open {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  grid-template-rows: 1fr;
+  height: 100%;
   opacity: 1;
   margin-top: 8px;
+  transition: none;
 }
 
 body.hm-vert-fullscreen .hm-vert-inner {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: visible;
 }
 
 body.hm-vert-fullscreen .heatmap-vert-wrap {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 220px;
   max-height: none;
   height: 100%;
+  overflow-y: auto;
 }
 
 body.hm-vert-fullscreen .hm-legend {
