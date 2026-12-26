@@ -4,15 +4,8 @@ window.MascotUI = (() => {
 
   const MASCOTAS = ["bot", "doctor_muerte", "luci", "angelito"];
   const EMOCIONES = [
-    "feliz",
-    "risueno",
-    "contrariado",
-    "trabajando",
-    "buscando",
-    "asustado",
-    "suspicaz",
-    "hiper",
-    "bailando"
+    "feliz", "risueno", "contrariado", "trabajando",
+    "buscando", "asustado", "suspicaz", "hiper", "bailando"
   ];
 
   const TRUCOS = [
@@ -22,7 +15,7 @@ window.MascotUI = (() => {
   ];
   let ultimoTrucoIdx = -1;
   let mascotaActual = "bot";
-  let emocionActual = null; // null = automática según estado
+  let emocionActual = null;
 
   function cargarPreferencias() {
     try {
@@ -94,33 +87,32 @@ window.MascotUI = (() => {
   function extrasEmocion(emo, colorPrincipal) {
     if (emo === "hiper") {
       return `
-        <path class="mascot-sparkle" d="M49 12 L50.4 15.2 L53.8 16.5 L50.4 17.8 L49 21 L47.6 17.8 L44.2 16.5 L47.6 15.2 Z" fill="#fde047"/>
-        <path class="mascot-sparkle" style="animation-delay:0.5s" d="M15 15 L16.1 17.4 L18.6 18.4 L16.1 19.4 L15 21.8 L13.9 19.4 L11.4 18.4 L13.9 17.4 Z" fill="#fef08a"/>
+        <path class="mascot-sparkle" d="M53 9 L54.6 12.6 L58.4 14 L54.6 15.4 L53 19 L51.4 15.4 L47.6 14 L51.4 12.6 Z" fill="#fde047"/>
+        <path class="mascot-sparkle" style="animation-delay:0.5s" d="M11 12 L12.2 14.6 L15 15.7 L12.2 16.8 L11 19.4 L9.8 16.8 L7 15.7 L9.8 14.6 Z" fill="#fef08a"/>
       `;
     }
     if (emo === "bailando") {
       return `
-        <path class="mascot-float" d="M48 16 L48 11 L52 10 L52 15" fill="none" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/>
-        <circle cx="47" cy="16.5" r="1.6" fill="#93c5fd"/>
-        <path class="mascot-float" d="M15 20 L15 16 L18 15.2 L18 19" fill="none" stroke="#f472b6" stroke-width="1.4" stroke-linecap="round"/>
+        <path class="mascot-float" d="M52 14 L52 8.5 L56.5 7.5 L56.5 13" fill="none" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="51" cy="14.5" r="1.8" fill="#93c5fd"/>
       `;
     }
     if (emo === "trabajando") {
-      return `<path class="mascot-beacon" d="M48 23 C48 23 51 27.5 51 29.5 A3 3 0 0 1 45 29.5 C45 27.5 48 23 48 23 Z" fill="#38bdf8"/>`;
+      return `<path class="mascot-beacon" d="M52 20 C52 20 55.5 25 55.5 27.5 A3.5 3.5 0 0 1 48.5 27.5 C48.5 25 52 20 52 20 Z" fill="#38bdf8"/>`;
     }
     if (emo === "asustado") {
       return `
-        <path d="M12 24 Q10 28 12 32" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M52 24 Q54 28 52 32" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M8.5 22 Q6 27 8.5 32" fill="none" stroke="#93c5fd" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M55.5 22 Q58 27 55.5 32" fill="none" stroke="#93c5fd" stroke-width="1.7" stroke-linecap="round"/>
       `;
     }
     if (emo === "buscando") {
       return `
-        <circle cx="49" cy="45" r="4.5" fill="rgba(226,232,240,0.22)" stroke="#e2e8f0" stroke-width="1.6"/>
-        <line x1="52.5" y1="48.5" x2="56" y2="52" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="52" cy="48" r="4.8" fill="rgba(226,232,240,0.22)" stroke="#e2e8f0" stroke-width="1.7"/>
+        <line x1="55.8" y1="51.8" x2="59.5" y2="55.5" stroke="#cbd5e1" stroke-width="2.1" stroke-linecap="round"/>
       `;
     }
-    return `<circle class="mascot-beacon" cx="48" cy="15" r="1.8" fill="${colorPrincipal}" opacity="0.65"/>`;
+    return `<circle class="mascot-beacon" cx="52" cy="12" r="1.9" fill="${colorPrincipal}" opacity="0.7"/>`;
   }
 
   function svgBot(emo, shell, spark) {
@@ -128,26 +120,26 @@ window.MascotUI = (() => {
     if (emo === "risueno" || emo === "bailando") {
       face = `<path d="M23.5 34 Q27 30.5 30.5 34" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><path d="M33.5 34 Q37 30.5 40.5 34" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 38.5 Q32 42.5 36.5 38.5 Z" fill="#fde047"/>`;
     } else if (emo === "contrariado") {
-      face = `<path d="M23.5 31 L29.5 33.5" stroke="#f87171" stroke-width="2.1" stroke-linecap="round"/><path d="M40.5 31 L34.5 33.5" stroke="#f87171" stroke-width="2.1" stroke-linecap="round"/><circle cx="27" cy="35" r="2.2" fill="#fff"/><circle cx="37" cy="35" r="2.2" fill="#fff"/><path d="M28 40.5 Q32 38 36 40.5" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round"/>`;
+      face = `<path d="M23.5 31 L29.5 33.5" stroke="#f87171" stroke-width="2.1" stroke-linecap="round"/><path d="M40.5 31 L34.5 33.5" stroke="#f87171" stroke-width="2.1" stroke-linecap="round"/><g class="mascot-blink"><circle cx="27" cy="35" r="2.2" fill="#fff"/><circle cx="37" cy="35" r="2.2" fill="#fff"/></g><path d="M28 40.5 Q32 38 36 40.5" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round"/>`;
     } else if (emo === "trabajando") {
       face = `<rect x="22.5" y="31" width="8.5" height="5" rx="1.8" fill="#34d399"/><rect x="33" y="31" width="8.5" height="5" rx="1.8" fill="#34d399"/><path d="M28.5 39.5 L35.5 39.5" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round"/>`;
     } else if (emo === "buscando") {
-      face = `<circle cx="26.5" cy="34" r="3.4" fill="none" stroke="#38bdf8" stroke-width="1.8"/><circle cx="37.5" cy="34" r="2.2" fill="#fff"/><path d="M30 34 L35 34" stroke="#38bdf8" stroke-width="1.5"/><circle cx="32" cy="40" r="1.6" fill="#bae6fd"/>`;
+      face = `<circle cx="26.5" cy="34" r="3.4" fill="none" stroke="#38bdf8" stroke-width="1.8"/><g class="mascot-blink"><circle cx="37.5" cy="34" r="2.2" fill="#fff"/></g><path d="M30 34 L35 34" stroke="#38bdf8" stroke-width="1.5"/><circle cx="32" cy="40" r="1.6" fill="#bae6fd"/>`;
     } else if (emo === "asustado") {
       face = `<circle cx="27" cy="33.5" r="3.5" fill="#fff"/><circle cx="37" cy="33.5" r="3.5" fill="#fff"/><circle cx="27" cy="33.5" r="1.3" fill="#0f172a"/><circle cx="37" cy="33.5" r="1.3" fill="#0f172a"/><ellipse cx="32" cy="40" rx="2.6" ry="3.2" fill="#fda4af"/>`;
     } else if (emo === "suspicaz") {
       face = `<line x1="23.5" y1="32" x2="30.5" y2="33.5" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/><line x1="33.5" y1="34.5" x2="40.5" y2="32.5" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/><path d="M28.5 39.8 L35.5 39.2" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>`;
     } else if (emo === "hiper") {
-      face = `<circle cx="27" cy="33.5" r="3.1" fill="#fde047"/><circle cx="37" cy="33.5" r="3.1" fill="#fde047"/><path d="M26.5 38.5 Q32 43.5 37.5 38.5 Z" fill="#fb7185"/>`;
+      face = `<g class="mascot-blink"><circle cx="27" cy="33.5" r="3.1" fill="#fde047"/><circle cx="37" cy="33.5" r="3.1" fill="#fde047"/></g><path d="M26.5 38.5 Q32 43.5 37.5 38.5 Z" fill="#fb7185"/>`;
     } else {
       face = `<g class="mascot-blink"><circle cx="27" cy="33.5" r="2.7" fill="#ffffff"/><circle cx="37" cy="33.5" r="2.7" fill="#ffffff"/></g><path d="M28.5 39.2 Q32 41.8 35.5 39.2" fill="none" stroke="${spark}" stroke-width="2" stroke-linecap="round"/>`;
     }
 
     return `
       ${extrasEmocion(emo, spark)}
-      <rect x="29.5" y="18" width="5" height="5" rx="2.5" fill="${shell}"/>
-      <path d="M18 35 C18 23, 46 23, 46 35 L46 37 C46 43, 41 44, 32 44 C23 44, 18 43, 18 37 Z" fill="${shell}"/>
-      <rect x="21" y="27.5" width="22" height="15" rx="6.5" fill="#0f172a" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+      <rect x="29.5" y="15.5" width="5" height="6" rx="2.5" fill="${shell}"/>
+      <path d="M17.5 35 C17.5 22, 46.5 22, 46.5 35 L46.5 37.5 C46.5 44, 41.5 45, 32 45 C22.5 45, 17.5 44, 17.5 37.5 Z" fill="${shell}"/>
+      <rect x="20.5" y="27.5" width="23" height="15.5" rx="6.8" fill="#0f172a" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
       ${face}
     `;
   }
@@ -155,7 +147,7 @@ window.MascotUI = (() => {
   function svgDoctorMuerte(emo) {
     let brows = "", eyes = "", mouth = "", gear = "";
     if (emo === "trabajando") {
-      gear = `<path d="M22 22 L27 17 M25 16 L28 19 M37 17 L42 22" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>`;
+      gear = `<path d="M21 20.5 L26.5 15 M24.5 14 L27.5 17 M37.5 15 L43 20.5" stroke="#cbd5e1" stroke-width="2.3" stroke-linecap="round"/>`;
       brows = `<path d="M22 30 L29 33" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/><path d="M42 30 L35 33" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>`;
     } else if (emo === "contrariado") {
       brows = `<path d="M21.5 29.5 L29.5 33" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/><path d="M42.5 29.5 L34.5 33" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>`;
@@ -173,7 +165,7 @@ window.MascotUI = (() => {
       eyes = `<circle cx="26.5" cy="34" r="3.2" fill="#0f172a"/><circle cx="37.5" cy="34" r="3.2" fill="#0f172a"/><circle cx="27.5" cy="33" r="1.3" fill="#fde047"/><circle cx="38.5" cy="33" r="1.3" fill="#fde047"/>`;
       mouth = `<path d="M26.5 39.5 Q32 45 37.5 39.5 Z" fill="#fb7185" stroke="#0f172a" stroke-width="1.6"/>`;
     } else {
-      eyes = `<circle cx="26.5" cy="34" r="2.8" fill="#0f172a"/><circle cx="37.5" cy="34" r="2.8" fill="#0f172a"/>`;
+      eyes = `<g class="mascot-blink"><circle cx="26.5" cy="34" r="2.8" fill="#0f172a"/><circle cx="37.5" cy="34" r="2.8" fill="#0f172a"/></g>`;
       mouth = emo === "contrariado"
         ? `<path d="M28.5 41.5 Q32 39.5 35.5 41.5" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`
         : `<path d="M28 40 Q32 42.8 36 40" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
@@ -181,14 +173,14 @@ window.MascotUI = (() => {
 
     return `
       ${extrasEmocion(emo, "#e2e8f0")}
-      <g stroke="#e2e8f0" stroke-width="4.2" stroke-linecap="round">
-        <line x1="15" y1="22" x2="49" y2="48"/>
-        <line x1="49" y1="22" x2="15" y2="48"/>
+      <g stroke="#f1f5f9" stroke-width="4.5" stroke-linecap="round">
+        <line x1="11.5" y1="18.5" x2="52.5" y2="50.5"/>
+        <line x1="52.5" y1="18.5" x2="11.5" y2="50.5"/>
       </g>
-      <circle cx="15" cy="22" r="3.3" fill="#f1f5f9"/><circle cx="49" cy="22" r="3.3" fill="#f1f5f9"/>
-      <circle cx="15" cy="48" r="3.3" fill="#f1f5f9"/><circle cx="49" cy="48" r="3.3" fill="#f1f5f9"/>
+      <circle cx="11.5" cy="18.5" r="3.4" fill="#f8fafc"/><circle cx="52.5" cy="18.5" r="3.4" fill="#f8fafc"/>
+      <circle cx="11.5" cy="50.5" r="3.4" fill="#f8fafc"/><circle cx="52.5" cy="50.5" r="3.4" fill="#f8fafc"/>
       ${gear}
-      <path d="M19.5 34 C19.5 22.5, 44.5 22.5, 44.5 34 C44.5 39, 41 41.5, 38.5 42.5 L38.5 46.5 L25.5 46.5 L25.5 42.5 C23 41.5, 19.5 39, 19.5 34 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+      <path d="M19 34 C19 22, 45 22, 45 34 C45 39.5, 41 42, 38.5 43 L38.5 47.5 L25.5 47.5 L25.5 43 C23 42, 19 39.5, 19 34 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
       <path d="M20.5 27.5 Q32 23 43.5 27.5" fill="none" stroke="#64748b" stroke-width="3.2"/>
       <circle cx="32" cy="25.5" r="4.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
       <circle cx="32" cy="25.5" r="1.7" fill="#0f172a"/>
@@ -199,32 +191,34 @@ window.MascotUI = (() => {
   function svgLuci(emo) {
     let eyes = "", mouth = "", brows = "", headband = "";
     if (emo === "trabajando") {
-      headband = `<rect x="20" y="25.5" width="24" height="3.2" rx="1.5" fill="#f8fafc"/>`;
+      headband = `<rect x="19.5" y="25" width="25" height="3.4" rx="1.6" fill="#f8fafc"/>`;
     }
     if (emo === "risueno" || emo === "hiper" || emo === "bailando") {
-      eyes = `<path d="M23.5 34.5 Q26.5 31 29.5 34.5" fill="none" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round"/><path d="M34.5 34.5 Q37.5 31 40.5 34.5" fill="none" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round"/>`;
-      mouth = `<path d="M27.5 39.5 Q32 44.5 36.5 39.5 Z" fill="#ef4444" stroke="#fbbf24" stroke-width="1.2"/>`;
+      eyes = `<path d="M23 34.5 Q26.5 30.8 30 34.5" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/><path d="M34 34.5 Q37.5 30.8 41 34.5" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>`;
+      mouth = `<path d="M27 39.5 Q32 45 37 39.5 Z" fill="#ff2a2a" stroke="#fde047" stroke-width="1.3"/>`;
     } else if (emo === "suspicaz") {
-      eyes = `<path d="M23 34 L30 34.5" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round"/><ellipse cx="37.5" cy="34" rx="2.7" ry="1.8" fill="#fbbf24"/>`;
-      mouth = `<path d="M29 41 L35 40.2" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>`;
+      eyes = `<path d="M22.5 34 L30 34.5" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="37.5" cy="34" rx="2.9" ry="1.9" fill="#fde047"/>`;
+      mouth = `<path d="M28.5 41.2 L35.5 40.2" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round"/>`;
     } else if (emo === "asustado") {
-      eyes = `<circle cx="26.5" cy="34" r="3.4" fill="#fde047"/><circle cx="37.5" cy="34" r="3.4" fill="#fde047"/><circle cx="26.5" cy="34" r="1.2" fill="#09090b"/><circle cx="37.5" cy="34" r="1.2" fill="#09090b"/>`;
-      mouth = `<ellipse cx="32" cy="41.2" rx="3" ry="2.2" fill="#fef08a"/>`;
+      eyes = `<circle cx="26.5" cy="34" r="3.6" fill="#fef08a"/><circle cx="37.5" cy="34" r="3.6" fill="#fef08a"/><circle cx="26.5" cy="34" r="1.3" fill="#09090b"/><circle cx="37.5" cy="34" r="1.3" fill="#09090b"/>`;
+      mouth = `<ellipse cx="32" cy="41.4" rx="3.2" ry="2.4" fill="#ff4d4d"/>`;
     } else {
-      // Cara de pocos amigos por defecto
-      brows = `<path d="M22.5 30.5 L29.5 33" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><path d="M41.5 30.5 L34.5 33" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>`;
-      eyes = `<circle cx="26.5" cy="34.5" r="2.7" fill="#fbbf24"/><circle cx="37.5" cy="34.5" r="2.7" fill="#fbbf24"/>`;
+      brows = `<path d="M22 30.2 L29.5 33" stroke="#ff2a2a" stroke-width="2.3" stroke-linecap="round"/><path d="M42 30.2 L34.5 33" stroke="#ff2a2a" stroke-width="2.3" stroke-linecap="round"/>`;
+      eyes = `<g class="mascot-blink"><circle cx="26.5" cy="34.5" r="2.9" fill="#fde047"/><circle cx="37.5" cy="34.5" r="2.9" fill="#fde047"/></g>`;
       mouth = emo === "buscando"
-        ? `<circle cx="32" cy="40.5" r="2" fill="#fbbf24"/>`
-        : `<path d="M28.5 41.5 Q32 39.2 35.5 41.5" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>`;
+        ? `<circle cx="32" cy="40.5" r="2.2" fill="#fde047"/>`
+        : `<path d="M28 41.8 Q32 39.2 36 41.8" fill="none" stroke="#ff2a2a" stroke-width="2.3" stroke-linecap="round"/>`;
     }
 
     return `
-      ${extrasEmocion(emo, "#ef4444")}
-      <path d="M23 26 C19 18, 24 15, 27.5 23 Z" fill="#dc2626"/>
-      <path d="M41 26 C45 18, 40 15, 36.5 23 Z" fill="#dc2626"/>
-      <path d="M51 28 L51 47 M48.5 29.5 L48.5 33.5 Q51 36 53.5 33.5 L53.5 29.5" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
-      <ellipse cx="32" cy="35.5" rx="13.5" ry="11.5" fill="#09090b" stroke="#27272a" stroke-width="1.4"/>
+      ${extrasEmocion(emo, "#ff2a2a")}
+      <!-- Cuernos rojos vivos asomando fuera del anillo -->
+      <path d="M22 26 C16 14, 22 10, 27.5 22 Z" fill="#ff2a2a" stroke="#7f1d1d" stroke-width="1"/>
+      <path d="M42 26 C48 14, 42 10, 36.5 22 Z" fill="#ff2a2a" stroke="#7f1d1d" stroke-width="1"/>
+      <!-- Tridente rojo más centrado -->
+      <path d="M47.5 25 L47.5 48 M44.8 26.8 L44.8 31.5 Q47.5 34.5 50.2 31.5 L50.2 26.8" fill="none" stroke="#ff2a2a" stroke-width="2.1" stroke-linecap="round"/>
+      <!-- Cara negra con reborde rojo sutil para destacar sobre fondos oscuros -->
+      <ellipse cx="32" cy="35.5" rx="13.8" ry="12" fill="#09090b" stroke="#ff2a2a" stroke-width="1.6" stroke-opacity="0.72"/>
       ${headband}${brows}${eyes}${mouth}
     `;
   }
@@ -232,18 +226,18 @@ window.MascotUI = (() => {
   function svgAngelito(emo) {
     let eyes = "", mouth = "", brows = "", prop = "";
     if (emo === "trabajando") {
-      prop = `<rect x="44" y="37" width="8" height="10" rx="1.5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.1"/>`;
+      prop = `<rect x="46" y="37" width="8.5" height="10.5" rx="1.6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.1"/>`;
     }
     if (emo === "risueno" || emo === "hiper" || emo === "bailando") {
       eyes = `<path d="M23.5 34.5 Q26.5 31 29.5 34.5" fill="none" stroke="#334155" stroke-width="2.1" stroke-linecap="round"/><path d="M34.5 34.5 Q37.5 31 40.5 34.5" fill="none" stroke="#334155" stroke-width="2.1" stroke-linecap="round"/>`;
       mouth = `<path d="M28 39.5 Q32 44 36 39.5 Z" fill="#fb7185" stroke="#334155" stroke-width="1.4"/>`;
     } else if (emo === "contrariado") {
       brows = `<path d="M22.5 30.5 L29.5 32.5" stroke="#334155" stroke-width="2" stroke-linecap="round"/><path d="M41.5 30.5 L34.5 32.5" stroke="#334155" stroke-width="2" stroke-linecap="round"/>`;
-      eyes = `<circle cx="26.5" cy="34.5" r="2.3" fill="#334155"/><circle cx="37.5" cy="34.5" r="2.3" fill="#334155"/>`;
+      eyes = `<g class="mascot-blink"><circle cx="26.5" cy="34.5" r="2.3" fill="#334155"/><circle cx="37.5" cy="34.5" r="2.3" fill="#334155"/></g>`;
       mouth = `<path d="M29.5 41.2 Q32 39.5 34.5 41.2" fill="none" stroke="#334155" stroke-width="1.9" stroke-linecap="round"/>`;
     } else if (emo === "suspicaz") {
       brows = `<path d="M22.5 30 L30 31" stroke="#334155" stroke-width="2" stroke-linecap="round"/><path d="M34 33 L41.5 31.5" stroke="#334155" stroke-width="2" stroke-linecap="round"/>`;
-      eyes = `<circle cx="26.5" cy="34.5" r="2.2" fill="#334155"/><circle cx="37.5" cy="34.5" r="2.2" fill="#334155"/>`;
+      eyes = `<g class="mascot-blink"><circle cx="26.5" cy="34.5" r="2.2" fill="#334155"/><circle cx="37.5" cy="34.5" r="2.2" fill="#334155"/></g>`;
       mouth = `<path d="M29.5 40.5 L34.5 40.5" stroke="#334155" stroke-width="1.9" stroke-linecap="round"/>`;
     } else if (emo === "asustado") {
       eyes = `<circle cx="26.5" cy="34" r="3" fill="#334155"/><circle cx="37.5" cy="34" r="3" fill="#334155"/><circle cx="27.2" cy="33.2" r="1.1" fill="#fff"/><circle cx="38.2" cy="33.2" r="1.1" fill="#fff"/>`;
@@ -257,9 +251,9 @@ window.MascotUI = (() => {
 
     return `
       ${extrasEmocion(emo, "#fde047")}
-      <ellipse cx="32" cy="18.5" rx="9.5" ry="2.7" fill="none" stroke="#facc15" stroke-width="2.3"/>
-      <path d="M19.5 35 C12 31, 11 40, 19.5 41 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-      <path d="M44.5 35 C52 31, 53 40, 44.5 41 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+      <ellipse cx="32" cy="15.5" rx="10" ry="2.8" fill="none" stroke="#facc15" stroke-width="2.4"/>
+      <path d="M19.5 35 C9.5 29, 8.5 41, 19.5 42 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+      <path d="M44.5 35 C54.5 29, 55.5 41, 44.5 42 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
       <circle cx="32" cy="35.5" r="12.5" fill="#fde68a" stroke="#f59e0b" stroke-width="1.2"/>
       <circle cx="22.5" cy="38" r="2.1" fill="#fda4af" opacity="0.65"/>
       <circle cx="41.5" cy="38" r="2.1" fill="#fda4af" opacity="0.65"/>
@@ -271,7 +265,7 @@ window.MascotUI = (() => {
     const box = document.getElementById("heroMascot");
     if (!box) return;
 
-    const r = 28;
+    const r = 27.5;
     const circ = 2 * Math.PI * r;
     const clamped = Math.max(0.06, Math.min(1, progreso));
     const dashOff = circ * (1 - clamped);
@@ -292,9 +286,10 @@ window.MascotUI = (() => {
 
     box.dataset.mascota = mascotaActual;
     box.dataset.emocion = emo;
+    box.style.overflow = "visible";
 
-    box.innerHTML = `<svg viewBox="0 0 64 64">
-      <circle cx="32" cy="32" r="${r}" fill="rgba(15,23,42,0.72)" stroke="rgba(148,163,184,0.22)" stroke-width="4.2"/>
+    box.innerHTML = `<svg viewBox="-4 -4 72 72" style="overflow:visible">
+      <circle cx="32" cy="32" r="${r}" fill="rgba(15,23,42,0.52)" stroke="rgba(148,163,184,0.22)" stroke-width="4.2"/>
       <circle class="ring-progress" cx="32" cy="32" r="${r}" fill="none" stroke="${ringCol}" stroke-width="4.2"
         stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOff}" transform="rotate(-90 32 32)"/>
       <g class="mascot-float">${cuerpoSvg}</g>
@@ -340,14 +335,8 @@ window.MascotUI = (() => {
   function listarEmociones() { return [...EMOCIONES]; }
 
   return {
-    renderizarEscena,
-    renderizarMascota,
-    tocarMascota,
-    setMascota,
-    setEmocion,
-    getMascota,
-    getEmocion,
-    listarMascotas,
-    listarEmociones
+    renderizarEscena, renderizarMascota, tocarMascota,
+    setMascota, setEmocion, getMascota, getEmocion,
+    listarMascotas, listarEmociones
   };
 })();
