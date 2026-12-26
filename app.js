@@ -412,8 +412,11 @@ function renderizarParrillaMeses() {
       box.innerHTML = `<div style="color:#94a3b8;font-size:13px;">${i18n.t("noChanges")}</div>`;
       return;
     }
+
+    const idxUltimoActivo = ultimosCambiosGlobal.findIndex((item) => item.estado !== "ANULADO");
+
     box.innerHTML = ultimosCambiosGlobal.map((c, idx) => {
-      const esUltimoActivo = idx === 0 && c.estado !== "ANULADO";
+      const esUltimoActivo = idx === idxUltimoActivo;
       const nota = c.observaciones || c.nota || i18n.t("manualNote");
       const anulado = c.estado === "ANULADO" ? ` <span style="color:#f87171;font-weight:600;">· ${i18n.t("annulled")}</span>` : "";
       return `<div class="tl-item${animar ? " stagger-in" : ""}" style="${animar ? `animation-delay:${idx * 75}ms` : ""}">
@@ -432,7 +435,6 @@ function renderizarParrillaMeses() {
       btn.onclick = () => deshacerUltimoCambio();
     });
   }
-
   function deshacerUltimoCambio() {
     haptico("medium");
     mostrarEstado("loading", i18n.t("undoing"));
