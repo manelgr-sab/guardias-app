@@ -540,3 +540,64 @@ body {
   border-color: var(--accent);
   color: #e0f2fe;
 }
+/* Botón ampliar y mapa anual vertical desplegable */
+.hm-expand-btn {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.hm-expand-btn:active { transform: scale(0.95); }
+.hm-expand-btn[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.18);
+  color: #e0f2fe;
+}
+
+.hm-vert-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.24s ease,
+              margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hm-vert-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 12px;
+}
+.hm-vert-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.heatmap-vert-wrap {
+  max-height: 430px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border);
+  -webkit-overflow-scrolling: touch;
+}
+.hm-vert-weekdays {
+  display: grid;
+  grid-template-columns: 36px repeat(7, 1fr);
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.heatmap-vert-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
