@@ -442,17 +442,22 @@ function renderizarParrillaMeses() {
     cargandoAnio[anio] = revision;
     document.getElementById("sparkNote").textContent = i18n.t("loadingYear", { year: anio, done: 12 - faltan.length });
     try {
-      // Limitar las peticiones simultáneas; la precarga no monopoliza la red.
-      const worker = async () => {
-        while (faltan.length && revision === revisionCache) {
-          const mes = faltan.shift();
-          try { await solicitarMes(anio, mes); } catch (_) { /* no cachear errores */ }
-        }
-      };
-      await Promise.all([worker(), worker(), worker()]);
-      if (revision === revisionCache && vistaAnio === anio && tabActualIdx === TAB_INDEX.resumen) {
-        renderizarResumen(false);
+      const respuesta = await solicitarApi("resumenAnual", { anio });
+      if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+      const res = await respuesta.json();
+      if (revision !== revisionCache) return;
+      if (!res?.ok || res.anio !== anio || !Array.isArray(res.meses) || res.meses.length !== 12 ||
+          !res.meses.every((m, i) => m && typeof m === "object" && !Array.isArray(m) &&
+            Object.entries(m).every(([fecha,d]) => fecha.startsWith(anio + "-" + String(i+1).padStart(2,"0") + "-") &&
+              typeof d?.turno === "string"))) throw new Error("Resumen anual inválido");
+      for (const mes of faltan) {
+        const clave = anio + "-" + mes;
+        if (!cacheMeses[clave]) cacheMeses[clave] = res.meses[mes-1];
       }
+      if (vistaAnio === anio && tabActualIdx === TAB_INDEX.resumen) renderizarResumen(false);
+    } catch (error) {
+      if (revision === revisionCache && vistaAnio === anio && tabActualIdx === TAB_INDEX.resumen)
+        document.getElementById("sparkNote").textContent = i18n.t("loadError", { msg: error.message });
     } finally {
       if (cargandoAnio[anio] === revision) delete cargandoAnio[anio];
     }
