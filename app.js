@@ -67,28 +67,140 @@
 
   // Todas las lecturas comparten petición por mes y versión del estado.
   // Q03: exclusión de escrituras concurrentes desde esta interfaz.
+  // Q03: persistencia local de la identidad de escritura.
+  const CLAVE_OPERACION_Q03 = "KUADRANT_OPERACION_V1";
+
+  function leerOperacionLocalQ03() {
+    const raw = localStorage.getItem(CLAVE_OPERACION_Q03);
+    if (raw === null) return null;
+
+    const r = JSON.parse(raw);
+
+    if (!r ||
+        !["guardar", "rango", "deshacer"].includes(r.action) ||
+        typeof r.idOperacion !== "string" ||
+        !/^\d{13}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.idOperacion)) {
+      throw new Error("Registro local invalido.");
+    }
+
+    return r;
+  }
+
+  function registrarOperacionLocalQ03(action) {
+    if (!["guardar", "rango", "deshacer"].includes(action)) {
+      throw new Error("Accion invalida.");
+    }
+
+    if (leerOperacionLocalQ03()) return null;
+
+    const r = {
+      action,
+      idOperacion: Date.now() + "-" + crypto.randomUUID()
+    };
+
+    localStorage.setItem(
+      CLAVE_OPERACION_Q03, JSON.stringify(r)
+    );
+
+    return r.idOperacion;
+  }
+
+  function retirarOperacionLocalQ03(id) {
+    const r = leerOperacionLocalQ03();
+
+    if (!r || r.idOperacion !== id) {
+      throw new Error("Operacion local incompatible.");
+    }
+
+    localStorage.removeItem(CLAVE_OPERACION_Q03);
+  }
+
+  async function consultarPendienteLocalQ03(pendiente) {
+    try {
+      const respuesta = await solicitarApi("estadoOperacion", {
+        idOperacion: pendiente.idOperacion
+      });
+
+      if (!respuesta.ok) return null;
+
+      const res = await respuesta.json();
+
+      if (res.ok !== true ||
+          res.estadoOperacion !== "FINALIZADA") return null;
+
+      const estado = clasificarEscritura(res.resultado);
+
+      if (estado === "DESCONOCIDO") return null;
+
+      retirarOperacionLocalQ03(pendiente.idOperacion);
+      return res.resultado;
+    } catch (_) {
+      return null;
+    }
+  }
+
   let escrituraEnCurso = false;
 
   async function gestionarEscritura(action, datos = {}, alGuardar = null) {
-    if (escrituraEnCurso) {
-      return { estado: "OCUPADO" };
-    }
-
+    if (escrituraEnCurso) return { estado: "OCUPADO" };
     escrituraEnCurso = true;
 
     try {
+      let pendiente;
+
+      try {
+        pendiente = leerOperacionLocalQ03();
+      } catch (_) {
+        return { estado: "REGISTRO_LOCAL" };
+      }
+
+      if (pendiente) {
+        const res = await consultarPendienteLocalQ03(pendiente);
+
+        invalidarCache();
+
+        let vistaActualizada = false;
+        try {
+          vistaActualizada =
+            await cargarMes({ silencioso: true }) === true;
+        } catch (_) {}
+
+        return {
+          estado: res ? "ANTERIOR_RESUELTA" : "ANTERIOR_PENDIENTE",
+          res,
+          vistaActualizada
+        };
+      }
+
+      let idOperacion;
+
+      try {
+        idOperacion = registrarOperacionLocalQ03(action);
+        if (!idOperacion) return { estado: "REGISTRO_LOCAL" };
+      } catch (_) {
+        return { estado: "REGISTRO_LOCAL" };
+      }
+
       let res = null;
       let estado = "DESCONOCIDO";
 
       try {
-        const respuesta = await solicitarApi(action, datos);
+        const respuesta = await solicitarApi(action, {
+          ...datos, idOperacion
+        });
 
         if (respuesta.ok) {
           res = await respuesta.json();
           estado = clasificarEscritura(res);
         }
-      } catch (_) {
-        // Una respuesta perdida no demuestra que Sheets no haya escrito.
+      } catch (_) {}
+
+      if (estado !== "DESCONOCIDO") {
+        try {
+          retirarOperacionLocalQ03(idOperacion);
+        } catch (_) {
+          return { estado: "REGISTRO_LOCAL" };
+        }
       }
 
       if (alGuardar &&
@@ -100,17 +212,13 @@
 
       if (estado !== "RECHAZADO") {
         invalidarCache();
-
         try {
           vistaActualizada =
             await cargarMes({ silencioso: true }) === true;
-        } catch (_) {
-          // No repetir la escritura por un fallo de lectura.
-        }
+        } catch (_) {}
       }
 
       return { estado, res, vistaActualizada };
-
     } finally {
       escrituraEnCurso = false;
     }
@@ -574,6 +682,18 @@ function renderizarParrillaMeses() {
     });
   }
   function presentarEscritura(r, claveExito, vars = {}) {
+    const avisosQ03 = {
+      REGISTRO_LOCAL: "writeLocalError",
+      ANTERIOR_RESUELTA: "writePreviousResolved",
+      ANTERIOR_PENDIENTE: "writePreviousPending"
+    };
+
+    if (avisosQ03[r.estado]) {
+      ocultarEstado(0);
+      alert(i18n.t(avisosQ03[r.estado]));
+      return;
+    }
+
     if (r.estado === "OCUPADO") return;
 
     if (r.estado === "CORRECTO" && r.vistaActualizada) {

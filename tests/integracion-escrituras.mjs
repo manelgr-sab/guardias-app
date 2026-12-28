@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const app = fs.readFileSync(
@@ -16,6 +17,11 @@ function extraer(nombre) {
   return m[0];
 }
 
+const registroLocal = app.slice(
+  app.indexOf('  const CLAVE_OPERACION_Q03'),
+  app.indexOf('  let escrituraEnCurso = false;')
+);
+
 const funciones = [
   'clasificarEscritura',
   'gestionarEscritura',
@@ -31,7 +37,15 @@ function entorno(modo, refresco = true) {
   const peticiones = [];
   const avisos = [];
 
+  const store = new Map();
+
   const ctx = vm.createContext({
+    crypto:{randomUUID:crypto.randomUUID},
+    localStorage:{
+      getItem:k => store.get(k) ?? null,
+      setItem:(k,v) => store.set(k,v),
+      removeItem:k => store.delete(k)
+    },
     escrituraEnCurso:false,
     fechaSeleccionada:'2027-01-02',
     rangoIni:'2027-01-04',
@@ -67,8 +81,8 @@ function entorno(modo, refresco = true) {
     }
   });
 
-  vm.runInContext(funciones, ctx);
-  return {ctx,pasos,peticiones,avisos};
+  vm.runInContext(registroLocal + funciones, ctx);
+  return {ctx,pasos,peticiones,avisos,store};
 }
 
 const operaciones = {

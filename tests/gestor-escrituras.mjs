@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const app = fs.readFileSync(
   new URL('../app.js', import.meta.url), 'utf8'
 );
 
-const inicio = app.indexOf('  let escrituraEnCurso = false;');
+const inicio = app.indexOf('  const CLAVE_OPERACION_Q03');
 const fin = app.indexOf('  function solicitarApi(', inicio);
 
 assert.ok(inicio >= 0 && fin > inicio);
@@ -16,7 +17,15 @@ let total = 0;
 function entorno(modo = 'NORMAL', refresco = 'OK') {
   const pasos = [];
 
+  const store = new Map();
+
   const ctx = vm.createContext({
+    crypto:{randomUUID:crypto.randomUUID},
+    localStorage:{
+      getItem:k => store.get(k) ?? null,
+      setItem:(k,v) => store.set(k,v),
+      removeItem:k => store.delete(k)
+    },
     solicitarApi: async (action, datos) => {
       pasos.push('API:' + action);
 
@@ -52,7 +61,7 @@ function entorno(modo = 'NORMAL', refresco = 'OK') {
     '\nthis.gestionar = gestionarEscritura;', ctx
   );
 
-  return {ctx, pasos};
+  return {ctx, pasos, store};
 }
 
 const casos = [
@@ -138,3 +147,129 @@ for (const [modo, refresco, estado, vista] of casos) {
 }
 
 console.log(`${total}/${total} controles superados`);
+
+let persistencia = 0;
+const claveLocal = 'KUADRANT_OPERACION_V1';
+
+for (const modo of ['NORMAL','PARCIAL','RECHAZO']) {
+  const {ctx,store} = entorno(modo);
+  await ctx.gestionar('guardar');
+  assert.equal(store.has(claveLocal),false);
+  persistencia++;
+  console.log('OK: retirada confirmada',modo);
+}
+
+for (const modo of ['RED','HTTP','JSON','INCIERTO']) {
+  const {ctx,store} = entorno(modo);
+  await ctx.gestionar('guardar');
+  assert.ok(store.has(claveLocal));
+  persistencia++;
+  console.log('OK: registro conservado',modo);
+}
+
+{
+  const {ctx,store} = entorno('RED');
+  let idEnviado;
+
+  ctx.solicitarApi = async (action,datos) => {
+    assert.equal(action,'guardar');
+    idEnviado=datos.idOperacion;
+    throw Error('Red');
+  };
+
+  await ctx.gestionar('guardar');
+
+  const registro=JSON.parse(store.get(claveLocal));
+  assert.equal(registro.idOperacion,idEnviado);
+
+  let consultas=0;
+
+  ctx.solicitarApi=async (action,datos)=>{
+    consultas++;
+    assert.equal(action,'estadoOperacion');
+    assert.equal(datos.idOperacion,idEnviado);
+
+    return {
+      ok:true,
+      json:async()=>({
+        ok:true,
+        estadoOperacion:'FINALIZADA',
+        resultado:{
+          ok:true,guardado:true,sincronizado:true
+        }
+      })
+    };
+  };
+
+  const r=await ctx.gestionar('deshacer');
+
+  assert.equal(r.estado,'ANTERIOR_RESUELTA');
+  assert.equal(consultas,1);
+  assert.equal(store.has(claveLocal),false);
+
+  persistencia++;
+  console.log('OK: respuesta perdida recuperada sin repetir');
+}
+
+{
+  const {ctx,store} = entorno('RED');
+  await ctx.gestionar('guardar');
+
+  ctx.solicitarApi=async action=>{
+    assert.equal(action,'estadoOperacion');
+    return {
+      ok:true,
+      json:async()=>({
+        ok:true,estadoOperacion:'INICIADA'
+      })
+    };
+  };
+
+  const r=await ctx.gestionar('deshacer');
+
+  assert.equal(r.estado,'ANTERIOR_PENDIENTE');
+  assert.ok(store.has(claveLocal));
+
+  persistencia++;
+  console.log('OK: operacion incierta bloquea nueva escritura');
+}
+
+{
+  const {ctx,store,pasos} = entorno();
+  store.set(claveLocal,'CORRUPTO');
+
+  const r=await ctx.gestionar('guardar');
+
+  assert.equal(r.estado,'REGISTRO_LOCAL');
+  assert.equal(pasos.length,0);
+
+  persistencia++;
+  console.log('OK: registro corrupto impide escritura');
+}
+
+{
+  const {ctx,store} = entorno('RED');
+  await ctx.gestionar('guardar');
+
+  ctx.solicitarApi=async action=>{
+    assert.equal(action,'estadoOperacion');
+    return {
+      ok:true,
+      json:async()=>({
+        ok:false,estadoOperacion:'NO_CONFIRMADA'
+      })
+    };
+  };
+
+  const r=await ctx.gestionar('deshacer');
+
+  assert.equal(r.estado,'ANTERIOR_PENDIENTE');
+  assert.ok(store.has(claveLocal));
+
+  persistencia++;
+  console.log('OK: ausencia de registro no autoriza repetir');
+}
+
+console.log(
+  `${persistencia}/${persistencia} controles de persistencia superados`
+);
