@@ -37,9 +37,18 @@ const err=h.solicitarMes(2027,5);reply(take(5),{ok:false,mensaje:'error'});await
 assert(h.NO_VACACIONES.has('HS'));pass('HS protegido en vista de rango');
 h.setConfig({HS:{color:'#F6BF26'},Z:{color:'#abc" onload="bad'}});assert.equal(h.resolverColor('HS').fg,'#1e293b');assert.equal(h.resolverColor('Z').bg,'#f4511e');pass('Color válido normalizado y color malformado descartado');
 h.setChanges([{fecha:'<img src=x>',observaciones:'<svg onload=alert(1)>',antes:'D',despues:'N',estado:'ACTIVO'}]);h.renderizarCambios();const html=document.getElementById('cambiosList').innerHTML;assert(!html.includes('<img src=x>'));assert(html.includes('&lt;svg'));pass('Texto de historial escapado');
-h.setView(2028,1,1);const pre=h.asegurarDatosAnio(2028);assert.equal(pending.length,3);let max=3;
-while(pending.length){const p=pending.shift();reply(p,{dias:{}});await drain();max=Math.max(max,pending.length);}
-await pre;assert.equal(max,3);for(let m=1;m<=12;m++)assert(h.cacheMeses['2028-'+m]);pass('Precarga de 12 meses con un máximo de tres solicitudes simultáneas');
+h.setView(2028,1,1);
+h.cacheMeses['2028-1']={full:true};
+const annual={ok:true,anio:2028,meses:Array.from({length:12},()=>({}))};
+annual.meses[1]['2028-02-29']={turno:'D'};
+const pre=h.asegurarDatosAnio(2028);await h.asegurarDatosAnio(2028);
+assert.equal(pending.length,1);assert.equal(JSON.parse(pending[0].opts.body).action,'resumenAnual');
+reply(pending.shift(),annual);await pre;
+assert(h.cacheMeses['2028-1'].full);assert.equal(h.cacheMeses['2028-2']['2028-02-29'].turno,'D');
+await h.asegurarDatosAnio(2028);assert.equal(pending.length,0);pass('Resumen 1 solicitud fría, 0 caliente, sin pisar mes completo');
+h.invalidarCache();const stale=h.asegurarDatosAnio(2028);h.invalidarCache();reply(pending.shift(),annual);await stale;
+assert(!h.cacheMeses['2028-2']);pass('Descarta año obsoleto');
+const bad=h.asegurarDatosAnio(2028);reply(pending.shift(),{...annual,meses:[{}]});await bad;assert(!h.cacheMeses['2028-1']);pass('Respuesta incompleta sin cachear');
 vm.runInContext(charts.replace('  return {\n    renderizarDonut,','  return {\n    dibujarRectRedondeado,\n    renderizarDonut,'),ctx);
 const calls=[];const canvas={beginPath:()=>calls.push('begin'),moveTo:()=>calls.push('move'),arcTo:()=>calls.push('arc'),closePath:()=>calls.push('close')};window.ChartsUI.dibujarRectRedondeado(canvas,0,0,10,10,2);assert.equal(calls.filter(x=>x==='arc').length,4);pass('Exportación PNG: fallback roundRect sin invocación accidental');
 console.log(count+' controles superados; red simulada, sin acceso a producción.');
