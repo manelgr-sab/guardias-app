@@ -66,6 +66,87 @@
   let secuenciaVista = 0;
 
   // Todas las lecturas comparten petición por mes y versión del estado.
+  // Q03: exclusión de escrituras concurrentes desde esta interfaz.
+  let escrituraEnCurso = false;
+
+  async function gestionarEscritura(action, datos = {}, alGuardar = null) {
+    if (escrituraEnCurso) {
+      return { estado: "OCUPADO" };
+    }
+
+    escrituraEnCurso = true;
+
+    try {
+      let res = null;
+      let estado = "DESCONOCIDO";
+
+      try {
+        const respuesta = await solicitarApi(action, datos);
+
+        if (respuesta.ok) {
+          res = await respuesta.json();
+          estado = clasificarEscritura(res);
+        }
+      } catch (_) {
+        // Una respuesta perdida no demuestra que Sheets no haya escrito.
+      }
+
+      if (alGuardar &&
+          (estado === "CORRECTO" || estado === "PENDIENTE")) {
+        alGuardar();
+      }
+
+      let vistaActualizada = false;
+
+      if (estado !== "RECHAZADO") {
+        invalidarCache();
+
+        try {
+          vistaActualizada =
+            await cargarMes({ silencioso: true }) === true;
+        } catch (_) {
+          // No repetir la escritura por un fallo de lectura.
+        }
+      }
+
+      return { estado, res, vistaActualizada };
+
+    } finally {
+      escrituraEnCurso = false;
+    }
+  }
+
+  // Q03: clasificación conservadora del resultado de escritura.
+  function clasificarEscritura(res) {
+    if (!res || typeof res !== "object" || Array.isArray(res)) {
+      return "DESCONOCIDO";
+    }
+
+    if (res.guardado === false) {
+      return res.ok === false ? "RECHAZADO" : "DESCONOCIDO";
+    }
+
+    if (res.guardado === true) {
+      if (res.sincronizado === false ||
+          res.recuperacionPendiente === true) {
+        return "PENDIENTE";
+      }
+      if (res.ok === true && res.sincronizado === true) {
+        return "CORRECTO";
+      }
+      return "DESCONOCIDO";
+    }
+
+    // Compatibilidad con Q02 y operaciones sin cambios.
+    if (res.ok === true &&
+        res.sincronizado !== false &&
+        res.recuperacionPendiente !== true) {
+      return "CORRECTO";
+    }
+
+    return "DESCONOCIDO";
+  }
+
   function solicitarApi(action, datos = {}) {
     if (!tg || !tg.initData) return Promise.reject(new Error("Abre QUADRANT desde Telegram."));
     // POST simple: Telegram initData solo via cuerpo; sin secretos de backend ni en URL.
@@ -492,27 +573,59 @@ function renderizarParrillaMeses() {
       btn.onclick = () => deshacerUltimoCambio();
     });
   }
+  function presentarEscritura(r, claveExito, vars = {}) {
+    if (r.estado === "OCUPADO") return;
+
+    if (r.estado === "CORRECTO" && r.vistaActualizada) {
+      haptico("ok");
+      mostrarEstado("ok", i18n.t(claveExito, vars));
+      ocultarEstado(550);
+      return;
+    }
+
+    ocultarEstado(0);
+
+    let mensaje;
+
+    switch (r.estado) {
+      case "CORRECTO":
+        mensaje = i18n.t("writeRefreshFail");
+        break;
+      case "PENDIENTE":
+        mensaje = i18n.t("writePending");
+        break;
+      case "RECHAZADO":
+        mensaje = i18n.t("writeRejected");
+        if (typeof r.res?.mensaje === "string") {
+          mensaje += "\n" + r.res.mensaje;
+        }
+        break;
+      default:
+        mensaje = i18n.t("writeUnknown");
+    }
+
+    if (!r.vistaActualizada &&
+        r.estado !== "RECHAZADO" &&
+        r.estado !== "CORRECTO") {
+      mensaje += "\n" + i18n.t("writeViewStale");
+    }
+
+    alert(mensaje);
+  }
+
+  function errorEscrituraInesperado() {
+    ocultarEstado(0);
+    alert(i18n.t("writeUnknown"));
+  }
+
   function deshacerUltimoCambio() {
+    if (escrituraEnCurso) return;
     haptico("medium");
     mostrarEstado("loading", i18n.t("undoing"));
-    solicitarApi("deshacer")
-      .then((r) => r.json())
-      .then((res) => {
-        if (res && res.ok) {
-          haptico("ok");
-          invalidarCache();
-          mostrarEstado("ok", i18n.t("reverted"));
-          ocultarEstado(550);
-          cargarMes({ silencioso: true });
-        } else {
-          ocultarEstado(0);
-          alert((res && res.mensaje) || i18n.t("undoMissing"));
-        }
-      })
-      .catch(() => {
-        ocultarEstado(0);
-        alert(i18n.t("undoFail"));
-      });
+
+    return gestionarEscritura("deshacer")
+      .then(r => presentarEscritura(r, "reverted"))
+      .catch(errorEscrituraInesperado);
   }
 
   function cargarMes(opciones = {}) {
@@ -524,7 +637,7 @@ function renderizarParrillaMeses() {
     if (!silencioso) mostrarEstado("loading", i18n.t("loadingCalendar"));
     return solicitarMes(anio, mes)
       .then((res) => {
-        if (!vigente()) return;
+        if (!vigente()) return false;
         diasActuales = res.dias;
         configTurnos = res.configTurnos || {};
         proximasGlobal = res.proximas || [];
@@ -540,11 +653,13 @@ function renderizarParrillaMeses() {
         }
         if (tabActualIdx === TAB_INDEX.cambios) renderizarCambios(false);
         if (!silencioso) ocultarEstado(140);
+        return true;
       })
       .catch((err) => {
-        if (!vigente()) return;
+        if (!vigente()) return false;
         if (!silencioso) ocultarEstado(0);
         alert(i18n.t("loadError", { msg: err.message }));
+        return false;
       });
   }
 
@@ -613,6 +728,7 @@ function renderizarParrillaMeses() {
   }
 
   function tocarDia(iso, dia, turnoActual) {
+    if (escrituraEnCurso) return;
     haptico("light");
     if (modoRango) {
       if (!rangoIni || (rangoIni && rangoFin && rangoIni !== rangoFin)) { rangoIni = iso; rangoFin = iso; }
@@ -624,28 +740,21 @@ function renderizarParrillaMeses() {
   }
 
   function aplicarRango(codigo) {
+    if (escrituraEnCurso || !rangoIni || !rangoFin) return;
+
     const ini = rangoIni < rangoFin ? rangoIni : rangoFin;
     const fin = rangoIni < rangoFin ? rangoFin : rangoIni;
+
     toggleModoRango();
     mostrarEstado("loading", i18n.t("applyingRange", { code: codigo }));
-    solicitarApi("rango", { inicio: ini, fin, codigo })
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.ok) {
-          haptico("ok");
-          invalidarCache();
-          mostrarEstado("ok", i18n.t("rangeUpdated", { n: res.cambiados }));
-          ocultarEstado(550);
-          cargarMes({ silencioso: true });
-        } else {
-          ocultarEstado(0);
-          alert(res.mensaje);
-        }
-      })
-      .catch((err) => {
-        ocultarEstado(0);
-        alert(i18n.t("saveError", { msg: err.message }));
-      });
+
+    return gestionarEscritura("rango", {
+      inicio: ini, fin, codigo
+    })
+      .then(r => presentarEscritura(r, "rangeUpdated", {
+        n: r.res?.cambiados ?? 0
+      }))
+      .catch(errorEscrituraInesperado);
   }
 
   function renderizarChipsP0() {
@@ -667,6 +776,7 @@ function renderizarParrillaMeses() {
 
     const guardarP0 = (nuevasHoras) => {
       if (!CODIGOS_GUARDIA.has(normalizarCodigo(turnoSeleccionado))) return;
+      if (escrituraEnCurso) return;
       if (nuevasHoras === horasP0Seleccionadas) return;
       horasP0Seleccionadas = nuevasHoras;
       haptico("light");
@@ -681,6 +791,7 @@ function renderizarParrillaMeses() {
     row.querySelectorAll("[data-p0]").forEach((btn) => {
       btn.disabled = !CODIGOS_GUARDIA.has(normalizarCodigo(turnoSeleccionado));
       btn.onclick = () => {
+        if (escrituraEnCurso) return;
         if (btn.dataset.p0 === "custom") {
           const valorInicial = horasP0Seleccionadas > 0 ? String(horasP0Seleccionadas).replace(".", ",") : "";
           const entrada = prompt("Horas de P0 (ej: 1,5):", valorInicial);
@@ -781,6 +892,7 @@ function renderizarParrillaMeses() {
   }
 
   function prepararGuardadoTurno(codigo) {
+    if (escrituraEnCurso) return;
     const cod = normalizarCodigo(codigo);
     if (CODIGOS_CON_OBS.has(cod)) {
       codigoPendienteObs = cod;
@@ -799,6 +911,7 @@ function renderizarParrillaMeses() {
   }
 
   function confirmarObservacionTurno() {
+    if (escrituraEnCurso) return;
     if (!codigoPendienteObs) return;
     const input = document.getElementById("obsInput");
     const obs = input ? input.value.trim() : "";
@@ -809,43 +922,26 @@ function renderizarParrillaMeses() {
   }
 
   function ejecutarGuardadoTurno(codigo, observaciones = "", horasP0 = 0) {
-    if (!fechaSeleccionada) return;
+    if (escrituraEnCurso || !fechaSeleccionada) return;
+
     const fechaObj = fechaSeleccionada;
     cerrarSheet();
-    mostrarEstado("loading", i18n.t("syncingCode", { title: tituloLargo(codigo) }));
+    mostrarEstado("loading", i18n.t("syncingCode", {
+      title: tituloLargo(codigo)
+    }));
 
     const parametros = {
       fecha: fechaObj, codigo, observaciones,
-      p0Horas: CODIGOS_GUARDIA.has(normalizarCodigo(codigo)) ? Number(horasP0 || 0) : 0
+      p0Horas: CODIGOS_GUARDIA.has(normalizarCodigo(codigo))
+        ? Number(horasP0 || 0) : 0
     };
 
-    solicitarApi("guardar", parametros)
-      .then(async (r) => {
-        const texto = await r.text();
-        try {
-          return JSON.parse(texto);
-        } catch (e) {
-          throw new Error("Respuesta no JSON: " + texto.slice(0, 140));
-        }
-      })
-      .then((res) => {
-        if (res && res.ok) {
-          haptico("ok");
-          invalidarCache();
-          ultimaCambiada = fechaObj;
-          horasP0Seleccionadas = 0;
-          mostrarEstado("ok", i18n.t("savedOk"));
-          ocultarEstado(550);
-          cargarMes({ silencioso: true });
-        } else {
-          ocultarEstado(0);
-          alert((res && (res.mensaje || res.error)) || i18n.t("saveFail"));
-        }
-      })
-      .catch((err) => {
-        ocultarEstado(0);
-        alert(i18n.t("saveError", { msg: err.message }));
-      });
+    return gestionarEscritura("guardar", parametros, () => {
+      ultimaCambiada = fechaObj;
+      horasP0Seleccionadas = 0;
+    })
+      .then(r => presentarEscritura(r, "savedOk"))
+      .catch(errorEscrituraInesperado);
   }
 
   window.mostrarTipHeatmap = (texto) => {
