@@ -139,9 +139,66 @@
     }
   }
 
+  async function resolverManualQ03() {
+    const ejecutar = () => {
+      if (escrituraEnCurso) return false;
+
+      const pendiente = leerOperacionLocalQ03();
+      if (!pendiente) return false;
+
+      // No liberar una operación todavía vigente.
+      const edad = Date.now() -
+        Number(pendiente.idOperacion.slice(0,13));
+
+      if (edad < 86400000) {
+        alert(i18n.t("writeManualWait"));
+        return false;
+      }
+
+      if (!confirm(i18n.t("writeManualConfirm"))) {
+        return false;
+      }
+
+      retirarOperacionLocalQ03(pendiente.idOperacion);
+      alert(i18n.t("writeManualDone"));
+      return true;
+    };
+
+    if (typeof navigator !== "undefined" &&
+        navigator.locks &&
+        typeof navigator.locks.request === "function") {
+      return navigator.locks.request(
+        "KUADRANT_ESCRITURA_V1",
+        {mode:"exclusive", ifAvailable:true},
+        lock => lock ? ejecutar() : false
+      );
+    }
+
+    return ejecutar();
+  }
+
   let escrituraEnCurso = false;
 
   async function gestionarEscritura(action, datos = {}, alGuardar = null) {
+    if (escrituraEnCurso) return { estado: "OCUPADO" };
+
+    const ejecutar = () =>
+      gestionarEscrituraInternaQ03(action, datos, alGuardar);
+
+    if (typeof navigator !== "undefined" &&
+        navigator.locks &&
+        typeof navigator.locks.request === "function") {
+      return navigator.locks.request(
+        "KUADRANT_ESCRITURA_V1",
+        {mode:"exclusive", ifAvailable:true},
+        lock => lock ? ejecutar() : {estado:"OCUPADO"}
+      );
+    }
+
+    return ejecutar();
+  }
+
+  async function gestionarEscrituraInternaQ03(action, datos = {}, alGuardar = null) {
     if (escrituraEnCurso) return { estado: "OCUPADO" };
     escrituraEnCurso = true;
 
@@ -690,6 +747,16 @@ function renderizarParrillaMeses() {
 
     if (avisosQ03[r.estado]) {
       ocultarEstado(0);
+
+      if (r.estado === "ANTERIOR_PENDIENTE" &&
+          r.vistaActualizada === true) {
+        alert(i18n.t("writePreviousPending"));
+        resolverManualQ03().catch(() => {
+          alert(i18n.t("writeLocalError"));
+        });
+        return;
+      }
+
       alert(i18n.t(avisosQ03[r.estado]));
       return;
     }

@@ -25,6 +25,7 @@ const registroLocal = app.slice(
 const funciones = [
   'clasificarEscritura',
   'gestionarEscritura',
+  'gestionarEscrituraInternaQ03',
   'presentarEscritura',
   'errorEscrituraInesperado',
   'deshacerUltimoCambio',

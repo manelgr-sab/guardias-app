@@ -20,6 +20,7 @@ function entorno(modo = 'NORMAL', refresco = 'OK') {
   const store = new Map();
 
   const ctx = vm.createContext({
+    i18n:{t:k => k},
     crypto:{randomUUID:crypto.randomUUID},
     localStorage:{
       getItem:k => store.get(k) ?? null,
@@ -273,3 +274,78 @@ for (const modo of ['RED','HTTP','JSON','INCIERTO']) {
 console.log(
   `${persistencia}/${persistencia} controles de persistencia superados`
 );
+
+let cierre=0;
+
+{
+  const {ctx,pasos,store}=entorno();
+  ctx.navigator={
+    locks:{
+      request:async (nombre,opciones,fn)=>{
+        assert.equal(nombre,'KUADRANT_ESCRITURA_V1');
+        assert.equal(opciones.ifAvailable,true);
+        return fn(null);
+      }
+    }
+  };
+
+  assert.equal((await ctx.gestionar('guardar')).estado,'OCUPADO');
+  assert.equal(pasos.length,0);
+  assert.equal(store.size,0);
+
+  cierre++;
+  console.log('OK: otra pestana impide escritura');
+}
+
+{
+  const {ctx,pasos}=entorno();
+  ctx.navigator={
+    locks:{
+      request:async (nombre,opciones,fn)=>fn({})
+    }
+  };
+
+  assert.equal((await ctx.gestionar('guardar')).estado,'CORRECTO');
+  assert.equal(pasos.filter(p=>p==='API:guardar').length,1);
+
+  cierre++;
+  console.log('OK: escritura con bloqueo entre pestanas');
+}
+
+for(const caso of ['VIGENTE','CANCELADO','CONFIRMADO','OCUPADO']){
+  const {ctx,store,pasos}=entorno();
+  const t=Date.now()-(caso==='VIGENTE'?0:86401000);
+
+  store.set(claveLocal,JSON.stringify({
+    action:'deshacer',
+    idOperacion:`${t}-${crypto.randomUUID()}`
+  }));
+
+  let confirmaciones=0;
+  ctx.alert=()=>{};
+  ctx.confirm=()=>{
+    confirmaciones++;
+    return caso==='CONFIRMADO';
+  };
+
+  if(caso==='OCUPADO'){
+    ctx.navigator={
+      locks:{
+        request:async (nombre,opciones,fn)=>fn(null)
+      }
+    };
+  }
+
+  const resultado=await ctx.resolverManualQ03();
+
+  assert.equal(resultado,caso==='CONFIRMADO');
+  assert.equal(store.has(claveLocal),caso!=='CONFIRMADO');
+  assert.equal(confirmaciones,
+    ['CANCELADO','CONFIRMADO'].includes(caso)?1:0);
+  assert.equal(pasos.length,0);
+
+  cierre++;
+  console.log('OK: resolucion manual',caso);
+}
+
+console.log(`${cierre}/${cierre} controles de cierre superados`);
