@@ -757,11 +757,33 @@ function renderizarParrillaMeses() {
         return;
       }
 
-      alert(i18n.t(avisosQ03[r.estado]));
+      let aviso = i18n.t(avisosQ03[r.estado]);
+
+      if (r.estado === "ANTERIOR_RESUELTA") {
+        const anterior = clasificarEscritura(r.res);
+
+        if (anterior === "PENDIENTE") {
+          aviso += "\\n" + i18n.t("writePending");
+        } else if (anterior === "RECHAZADO") {
+          aviso += "\\n" + i18n.t("writeRejected");
+        }
+      }
+
+      if (r.vistaActualizada === false) {
+        aviso += "\\n" + i18n.t("writeViewStale");
+      }
+
+      alert(aviso);
       return;
     }
 
-    if (r.estado === "OCUPADO") return;
+    if (r.estado === "OCUPADO") {
+      if (!escrituraEnCurso) {
+        ocultarEstado(0);
+        alert(i18n.t("writeBusy"));
+      }
+      return;
+    }
 
     if (r.estado === "CORRECTO" && r.vistaActualizada) {
       haptico("ok");
